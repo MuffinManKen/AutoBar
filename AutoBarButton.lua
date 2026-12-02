@@ -1148,6 +1148,9 @@ function AutoBarButtonBuff:init(parentBar, buttonDB)
 	self:AddCategory("Consumable.Buff.Shield")
 	self:AddCategory("Consumable.Buff.Other.Self")
 	self:AddCategory("Consumable.Buff Group.General.Target")
+	if (AutoBarCategoryList["Muffin.Stones.Soulstone"]) then
+		self:AddCategory("Muffin.Stones.Soulstone")
+	end
 	self:AddCategory("Consumable.Buff Group.General.Self")
 	self:AddCategory("Consumable.Buff.Water Breathing")
 

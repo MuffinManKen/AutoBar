@@ -129,6 +129,30 @@
 	<Set name="Muffin.Stones.Health">
 		<Inclusion ftype="wowhead" url="items/name:healthstone" />
 	</Set>
+	<Set name="Consumable.Weapon Buff.Stone.Firestone">
+		<Inclusion ftype="static">
+			<Item id="1254" name="Lesser Firestone" />
+			<Item id="13699" name="Firestone" />
+			<Item id="13700" name="Greater Firestone" />
+			<Item id="13701" name="Major Firestone" />
+		</Inclusion>
+	</Set>
+	<Set name="Consumable.Weapon Buff.Stone.Spellstone">
+		<Inclusion ftype="static">
+			<Item id="5522" name="Spellstone" />
+			<Item id="13602" name="Greater Spellstone" />
+			<Item id="13603" name="Major Spellstone" />
+		</Inclusion>
+	</Set>
+	<Set name="Muffin.Stones.Soulstone">
+		<Inclusion ftype="static">
+			<Item id="5232" name="Minor Soulstone" />
+			<Item id="16892" name="Lesser Soulstone" />
+			<Item id="16893" name="Soulstone" />
+			<Item id="16895" name="Greater Soulstone" />
+			<Item id="16896" name="Major Soulstone" />
+		</Inclusion>
+	</Set>
 	<Set name="Muffin.Mounts.Item">
 		<Inclusion ftype="wowhead" url="mount-items" />
 	</Set>
