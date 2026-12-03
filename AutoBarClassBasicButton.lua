@@ -339,7 +339,7 @@ end
 
 function AutoBar.Class.BasicButton:UpdateUsable()
 	local frame = self.frame
-	if not (frame and frame:IsShown()) then
+	if not frame then
 		return
 	end
 
@@ -354,6 +354,11 @@ function AutoBar.Class.BasicButton:UpdateUsable()
 	if (itemType == "item") then
 		local itemId = frame:GetAttribute("itemId")
 		isUsable = code.IsUsableItem(itemId)
+		-- Respect category combat restrictions for both anchor and popup items.
+		local category = AutoBarCategoryList[frame:GetAttribute("category")]
+		if (category and category.nonCombat and InCombatLockdown()) then
+			isUsable = false
+		end
 		if (isUsable) then
 			-- Single use in combat potion hack
 			local _, _, enabled = C_Container.GetItemCooldown(itemId)
@@ -390,4 +395,5 @@ end
 function AutoBar.Class.BasicButton:EventsEnable()
 	self.frame:SetScript("OnEvent", scriptOnEvent)
 end
+
 

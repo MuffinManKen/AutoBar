@@ -598,6 +598,7 @@ function AB.events.PLAYER_REGEN_ENABLED(p_arg1)
 	AB.LogEventStart("PLAYER_REGEN_ENABLED")
 
 	AutoBar.inCombat = nil
+	flush_usable_update()
 
 	AB.LogEventEnd("PLAYER_REGEN_ENABLED", p_arg1)
 end
@@ -607,6 +608,7 @@ function AB.events.PLAYER_REGEN_DISABLED(p_arg1)
 	AB.LogEventStart("PLAYER_REGEN_DISABLED")
 
 	AutoBar.inCombat = true
+	flush_usable_update()
 
 	if (AutoBar.moveButtonsMode) then
 		AutoBar:MoveButtonsModeOff()
@@ -1257,4 +1259,5 @@ function AB.UpdateButtons()
 	return tick.UpdateCompleteID;
 
 end
+
 
