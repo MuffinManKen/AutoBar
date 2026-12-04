@@ -980,8 +980,8 @@ local function set_button_option(p_info, p_value)
 
 	button_db[p_info[# p_info]] = p_value
 	button_db.is_dirty = true
+	ABGData.TickScheduler.FullScanItemsFlag = true
 	AutoBarChanged()
-	AutoBar:ButtonsChanged();
 end
 
 -- Call specific option type methods to do the actual setting
@@ -2231,16 +2231,7 @@ end
 -------------------------------------------------------------------
 if (not ABGData.is_mainline_wow) then
 
-	local AutoBarButtonMount = Class(AutoBarButton)
-	AutoBar.Class["AutoBarButtonMount"] = AutoBarButtonMount
 
-	function AutoBarButtonMount:init(parentBar, buttonDB)
-		AutoBarButtonMount.super.init(self, parentBar, buttonDB)
-
-		self:AddCategory("Muffin.Mounts.Item")
-		self:AddCategory("Muffin.Mounts.Paladin")
-		self:AddCategory("Muffin.Mounts.Warlock")
-	end
 
 
 	local AutoBarButtonAquatic = Class(AutoBarButton)
@@ -2409,8 +2400,7 @@ else
 		self:SetOptionBoolean(optionList, passValue, "show_ornamental", L["Muffin.Toys.Pet Battle_ShowOrnamental"])
 	end
 
-	local reverse_sort_func = function( a,b ) return a > b end
-	local forward_sort_func = function( a,b ) return a < b end
+
 
 --[[
 	-------------------------- AutoBarButtonToyBox ---------------------
@@ -2503,176 +2493,6 @@ else
 		self:SetOptionBoolean(optionList, passValue, "toybox_only_show_favourites", L["ToyBoxOnlyFavourites"])
 	end
  ]]
-	-------------------------- AutoBarButtonMount ---------------------
-
-	local AutoBarButtonMount = Class(AutoBarButton)
-	AutoBar.Class["AutoBarButtonMount"] = AutoBarButtonMount
-
-	function AutoBarButtonMount:init(parentBar, buttonDB)
-		AutoBarButtonMount.super.init(self, parentBar, buttonDB)
-	--print("AutoBarButtonMount:init");
-
-		--code.log_warning("AutoBarButtonMount:init", "\n", debugstack(1, 6, 6))
-
-		local buttonData = AutoBar.char.buttonDataList[buttonDB.buttonKey]
-		if (not buttonData) then
-			buttonData = {}
-			AutoBar.char.buttonDataList[buttonDB.buttonKey] = buttonData
-		end
-
-		self.is_mount_data_missing = true
-
-		if(buttonDB.mount_show_favourites == nil) then buttonDB.mount_show_favourites = true end
-		if(buttonDB.mount_show_nonfavourites == nil) then buttonDB.mount_show_nonfavourites = false end
-		if(buttonDB.mount_show_class == nil) then buttonDB.mount_show_class = true end
-		if(buttonDB.mount_reverse_sort == nil) then buttonDB.mount_reverse_sort = false end
-		if(buttonDB.mount_show_rng_fave == nil) then buttonDB.mount_show_rng_fave = false end
-
-
-		if(buttonDB.mount_show_class == true) then
-			self:AddCategory("Misc.Mount.Summoned")
-			local class = AutoBar.CLASS
-			if(class == "PALADIN" or class == "DEATHKNIGHT" or class == "WARLOCK") then
-				self:AddCategory("Muffin.Mounts")
-			end
-		end
-
-		if(buttonDB.mount_show_rng_fave == true) then
-			self:AddCategory("Macro.Mount.SummonRandomFave")
-		end
-
-		self:AddCategory("Spell.Mount")
-
-	end
-
-	function AutoBarButtonMount:Refresh(parentBar, buttonDB)
-		AutoBarButtonMount.super.Refresh(self, parentBar, buttonDB)
-
-		--code.log_warning("AutoBarButtonMount:Refresh DataMissing:", self.is_mount_data_missing, " ", debugstack(1, 6, 6))
-		if (not AutoBarCategoryList["Spell.Mount"] or (self.is_mount_data_missing == nil)) then
-			--AutoBarButtonMount:init hasn't run, so skip
-			--print("Skipping AutoBarButtonMount:Refresh  UpdateMount:" .. tostring(updateMount));
-			return;
-		end
-
-		local category = AutoBarCategoryList["Spell.Mount"]
-
-
-		local needs_update = buttonDB.is_dirty or self.is_mount_data_missing
-
-		--code.log_warning("\nAutoBarButtonMount:Refresh ", "is_dirty:", buttonDB.is_dirty, "NeedsUpdate:", needs_update, ", MissingData:", self.is_mount_data_missing )
-		--print("NumMounts:" .. num_mounts .. " UpdateMount:" .. tostring(updateMount) , "Dirty:", buttonDB.is_dirty, "NeedsUpdate:", needs_update)
-		--print(debugstack(1, 3, 3));
-
-		--If the number of known mounts has changed, do stuff
-		if (needs_update) then
-			--print("   Gonna do stuff");
-
-			-- Get the player's current mount filter settings
-			local setting_filter_collected = C_MountJournal.GetCollectedFilterSetting(LE_MOUNT_JOURNAL_FILTER_COLLECTED);
-			local setting_filter_not_collected = C_MountJournal.GetCollectedFilterSetting(LE_MOUNT_JOURNAL_FILTER_NOT_COLLECTED);
-			local setting_filter_unusable = C_MountJournal.GetCollectedFilterSetting(LE_MOUNT_JOURNAL_FILTER_UNUSABLE);
-
-			--Set the mount filter settings the way we want
-			C_MountJournal.SetCollectedFilterSetting(LE_MOUNT_JOURNAL_FILTER_COLLECTED, true);
-			C_MountJournal.SetCollectedFilterSetting(LE_MOUNT_JOURNAL_FILTER_NOT_COLLECTED, false);
-			C_MountJournal.SetCollectedFilterSetting(LE_MOUNT_JOURNAL_FILTER_UNUSABLE, false);
-
-			if buttonDB.is_dirty then
-				AB.EraseMountInfoCache()
-			end
-
-			local mount_ids = C_MountJournal.GetMountIDs()
-			self.is_mount_data_missing = false
-			buttonDB.is_dirty = false
-
-			wipe(category.castList)
-
-			local cast_list_next_index = 1
-			for _k, id in ipairs(mount_ids) do
-				local mount_data = AB.GetMountInfoByID(id)
-				local user_selected = (mount_data.is_favourite and buttonDB.mount_show_favourites) or (not mount_data.is_favourite and buttonDB.mount_show_nonfavourites)
-	 			if (mount_data.is_usable and mount_data.is_collected and user_selected) then
-						local spell_name = C_Spell.GetSpellName(mount_data.spell_id)
-						if spell_name then
-							spellIconList[spell_name] = mount_data.icon
-							AutoBarSearch:RegisterSpell(spell_name, mount_data.spell_id, true)
-							local spellInfo = AutoBarSearch.GetRegisteredSpellInfo(spell_name)
-							spellInfo.spell_link = "spell:" .. mount_data.spell_id
-							category.castList[cast_list_next_index] = spell_name
-							cast_list_next_index = cast_list_next_index + 1
-						end
-				elseif (mount_data.is_usable == nil) then
-					--code.log_warning("Missing data :(")
-					self.is_mount_data_missing = true
-				end
-
-			end
-
-			--This is backwards because the  original sort *is* a reverse sort, so this is a reverse-reverse sort.
-			if(buttonDB.mount_reverse_sort) then
-				table.sort(category.castList, forward_sort_func)
-			else
-				table.sort(category.castList, reverse_sort_func)
-			end
-
-			--code.log_warning("\nNumMounts:", #mount_ids, "#CastList:", #category.castList)
-
-			AutoBarCategoryList["Spell.Mount"]:Refresh()
-
-			-- Reset the player's current mount filter settings to their original settings
-			C_MountJournal.SetCollectedFilterSetting(LE_MOUNT_JOURNAL_FILTER_COLLECTED, setting_filter_collected);
-			C_MountJournal.SetCollectedFilterSetting(LE_MOUNT_JOURNAL_FILTER_NOT_COLLECTED, setting_filter_not_collected);
-			C_MountJournal.SetCollectedFilterSetting(LE_MOUNT_JOURNAL_FILTER_UNUSABLE, setting_filter_unusable);
-		end
-
-
-
-	end
-
-
-
-	function AutoBarButtonMount:AddOptions(optionList, passValue)
-		self:SetOptionBoolean(optionList, passValue, "mount_show_favourites", L["MountShowFavourites"])
-		self:SetOptionBoolean(optionList, passValue, "mount_show_nonfavourites", L["MountShowNonFavourites"])
-		self:SetOptionBoolean(optionList, passValue, "mount_show_class", L["MountShowClass"])
-		self:SetOptionBoolean(optionList, passValue, "mount_reverse_sort", L["MountReverseSort"])
-		self:SetOptionBoolean(optionList, passValue, "mount_show_rng_fave", L["MountShowSummonRandom"])
-	end
-
-
-	--[[
-	/dump AutoBarCategoryList["Spell.Mount"]
-	/script AutoBarSearch.sorted:Update("AutoBarButtonMount")
-	/dump AutoBarSearch.sorted:GetList("AutoBarButtonMount")
-	--]]
-
-	--- Temporary until Blizzard makes their code work for mounts & critters
-	function AutoBarButtonMount:UpdateUsable()
-		local frame = self.frame
-		local itemType = frame:GetAttribute("type")
-		if (itemType) then
-			if (AutoBar.inCombat) then
-				frame.icon:SetVertexColor(0.4, 0.4, 0.4)
-			else
-				frame.icon:SetVertexColor(1.0, 1.0, 1.0)
-				frame.hotKey:SetVertexColor(1.0, 1.0, 1.0)
-			end
-
-			local popupHeader = self.frame.popupHeader
-			if (popupHeader) then
-				for _, popupButton in pairs(popupHeader.popupButtonList) do
-					frame = popupButton.frame
-					if (AutoBar.inCombat) then
-						frame.icon:SetVertexColor(0.4, 0.4, 0.4)
-					else
-						frame.icon:SetVertexColor(1.0, 1.0, 1.0)
-						frame.hotKey:SetVertexColor(1.0, 1.0, 1.0)
-					end
-				end
-			end
-		end
-	end
 
 	local AutoBarButtonPets = Class(AutoBarButton)
 	AutoBar.Class["AutoBarButtonPets"] = AutoBarButtonPets
@@ -2745,4 +2565,191 @@ else
 		end
 	end
 
+end
+
+if ABGData.are_mounts_spells then
+	-------------------------- AutoBarButtonMount ---------------------
+
+	local reverse_sort_func = function( a,b ) return a > b end
+	local forward_sort_func = function( a,b ) return a < b end
+
+	local AutoBarButtonMount = Class(AutoBarButton)
+	AutoBar.Class["AutoBarButtonMount"] = AutoBarButtonMount
+
+	function AutoBarButtonMount:init(parentBar, buttonDB)
+		AutoBarButtonMount.super.init(self, parentBar, buttonDB)
+
+		--code.log_warning("AutoBarButtonMount:init", "\n", debugstack(1, 6, 6))
+
+		local buttonData = AutoBar.char.buttonDataList[buttonDB.buttonKey]
+		if (not buttonData) then
+			buttonData = {}
+			AutoBar.char.buttonDataList[buttonDB.buttonKey] = buttonData
+		end
+
+		self.is_mount_data_missing = true
+
+		if(buttonDB.mount_show_favourites == nil) then buttonDB.mount_show_favourites = true end
+		if(buttonDB.mount_show_nonfavourites == nil) then buttonDB.mount_show_nonfavourites = false end
+		if(buttonDB.mount_show_class == nil) then buttonDB.mount_show_class = true end
+		if(buttonDB.mount_reverse_sort == nil) then buttonDB.mount_reverse_sort = false end
+		if(buttonDB.mount_show_rng_fave == nil) then buttonDB.mount_show_rng_fave = false end
+
+
+		if(buttonDB.mount_show_class == true) then
+			self:AddCategory("Misc.Mount.Summoned")
+			local class = AutoBar.CLASS
+			if(class == "PALADIN" or class == "DEATHKNIGHT" or class == "WARLOCK") then
+				self:AddCategory("Muffin.Mounts")
+			end
+		end
+
+		if(buttonDB.mount_show_rng_fave == true) then
+			self:AddCategory("Macro.Mount.SummonRandomFave")
+		end
+
+		self:AddCategory("Spell.Mount")
+
+	end
+
+	function AutoBarButtonMount:Refresh(parentBar, buttonDB)
+		AutoBarButtonMount.super.Refresh(self, parentBar, buttonDB)
+
+		if(buttonDB.mount_show_rng_fave) then
+			self:AddCategory("Macro.Mount.SummonRandomFave")
+		else
+			self:DeleteCategory("Macro.Mount.SummonRandomFave")
+		end
+
+		--code.log_warning("AutoBarButtonMount:Refresh DataMissing:", self.is_mount_data_missing) --, " ", debugstack(1, 6, 6))
+		if (not AutoBarCategoryList["Spell.Mount"] or (self.is_mount_data_missing == nil)) then
+			--AutoBarButtonMount:init hasn't run, so skip
+			--print("Skipping AutoBarButtonMount:Refresh  UpdateMount:" .. tostring(updateMount));
+			return;
+		end
+
+		local category = AutoBarCategoryList["Spell.Mount"]
+
+
+		local needs_update = buttonDB.is_dirty or self.is_mount_data_missing
+
+		--code.log_warning("\nAutoBarButtonMount:Refresh ", "is_dirty:", buttonDB.is_dirty, "NeedsUpdate:", needs_update, ", MissingData:", self.is_mount_data_missing )
+		--print("NumMounts:" .. num_mounts .. " UpdateMount:" .. tostring(updateMount) , "Dirty:", buttonDB.is_dirty, "NeedsUpdate:", needs_update)
+		--print(debugstack(1, 3, 3));
+
+		--If the number of known mounts has changed, do stuff
+		if (needs_update) then
+			--print("   Gonna do stuff");
+
+			-- Get the player's current mount filter settings
+			local setting_filter_collected = C_MountJournal.GetCollectedFilterSetting(LE_MOUNT_JOURNAL_FILTER_COLLECTED);
+			local setting_filter_not_collected = C_MountJournal.GetCollectedFilterSetting(LE_MOUNT_JOURNAL_FILTER_NOT_COLLECTED);
+			local setting_filter_unusable = C_MountJournal.GetCollectedFilterSetting(LE_MOUNT_JOURNAL_FILTER_UNUSABLE);
+
+			--Set the mount filter settings the way we want
+			C_MountJournal.SetCollectedFilterSetting(LE_MOUNT_JOURNAL_FILTER_COLLECTED, true);
+			C_MountJournal.SetCollectedFilterSetting(LE_MOUNT_JOURNAL_FILTER_NOT_COLLECTED, false);
+			C_MountJournal.SetCollectedFilterSetting(LE_MOUNT_JOURNAL_FILTER_UNUSABLE, false);
+
+			if buttonDB.is_dirty then
+				AB.EraseMountInfoCache()
+			end
+
+			local mount_ids = C_MountJournal.GetMountIDs()
+			self.is_mount_data_missing = false
+			buttonDB.is_dirty = false
+
+			wipe(category.castList)
+
+			local cast_list_next_index = 1
+			for _k, id in ipairs(mount_ids) do
+				local mount_data = AB.GetMountInfoByID(id)
+				local user_selected = (mount_data.is_favourite and buttonDB.mount_show_favourites) or (not mount_data.is_favourite and buttonDB.mount_show_nonfavourites)
+	 			if (mount_data.is_usable and mount_data.is_collected and user_selected) then
+						local spell_name = C_Spell.GetSpellName(mount_data.spell_id)
+						if spell_name then
+							spellIconList[spell_name] = mount_data.icon
+							AutoBarSearch:RegisterSpell(spell_name, mount_data.spell_id, true)
+							local spellInfo = AutoBarSearch.GetRegisteredSpellInfo(spell_name)
+							spellInfo.spell_link = "spell:" .. mount_data.spell_id
+							category.castList[cast_list_next_index] = spell_name
+							cast_list_next_index = cast_list_next_index + 1
+						end
+				elseif (mount_data.is_usable == nil) then
+					--code.log_warning("Missing data :(")
+					self.is_mount_data_missing = true
+				end
+
+			end
+
+			category.castCount = cast_list_next_index - 1
+
+			--This is backwards because the  original sort *is* a reverse sort, so this is a reverse-reverse sort.
+			if(buttonDB.mount_reverse_sort) then
+				table.sort(category.castList, forward_sort_func)
+			else
+				table.sort(category.castList, reverse_sort_func)
+			end
+
+			--code.log_warning("\nNumMounts:", #mount_ids, "#CastList:", #category.castList)
+
+			AutoBarCategoryList["Spell.Mount"]:Refresh()
+
+			-- Reset the player's current mount filter settings to their original settings
+			C_MountJournal.SetCollectedFilterSetting(LE_MOUNT_JOURNAL_FILTER_COLLECTED, setting_filter_collected);
+			C_MountJournal.SetCollectedFilterSetting(LE_MOUNT_JOURNAL_FILTER_NOT_COLLECTED, setting_filter_not_collected);
+			C_MountJournal.SetCollectedFilterSetting(LE_MOUNT_JOURNAL_FILTER_UNUSABLE, setting_filter_unusable);
+		end
+
+
+
+	end
+
+
+
+	function AutoBarButtonMount:AddOptions(optionList, passValue)
+		self:SetOptionBoolean(optionList, passValue, "mount_show_favourites", L["MountShowFavourites"])
+		self:SetOptionBoolean(optionList, passValue, "mount_show_nonfavourites", L["MountShowNonFavourites"])
+		self:SetOptionBoolean(optionList, passValue, "mount_show_class", L["MountShowClass"])
+		self:SetOptionBoolean(optionList, passValue, "mount_reverse_sort", L["MountReverseSort"])
+		self:SetOptionBoolean(optionList, passValue, "mount_show_rng_fave", L["MountShowSummonRandom"])
+	end
+
+	--- Temporary until Blizzard makes their code work for mounts & critters
+	function AutoBarButtonMount:UpdateUsable()
+		local frame = self.frame
+		local itemType = frame:GetAttribute("type")
+		if (itemType) then
+			if (AutoBar.inCombat) then
+				frame.icon:SetVertexColor(0.4, 0.4, 0.4)
+			else
+				frame.icon:SetVertexColor(1.0, 1.0, 1.0)
+				frame.hotKey:SetVertexColor(1.0, 1.0, 1.0)
+			end
+
+			local popupHeader = self.frame.popupHeader
+			if (popupHeader) then
+				for _, popupButton in pairs(popupHeader.popupButtonList) do
+					frame = popupButton.frame
+					if (AutoBar.inCombat) then
+						frame.icon:SetVertexColor(0.4, 0.4, 0.4)
+					else
+						frame.icon:SetVertexColor(1.0, 1.0, 1.0)
+						frame.hotKey:SetVertexColor(1.0, 1.0, 1.0)
+					end
+				end
+			end
+		end
+	end
+else
+	local AutoBarButtonMount = Class(AutoBarButton)
+	AutoBar.Class["AutoBarButtonMount"] = AutoBarButtonMount
+
+	function AutoBarButtonMount:init(parentBar, buttonDB)
+		AutoBarButtonMount.super.init(self, parentBar, buttonDB)
+
+		self:AddCategory("Muffin.Mounts.Item")
+		self:AddCategory("Muffin.Mounts.Paladin")
+		self:AddCategory("Muffin.Mounts.Warlock")
+	end
 end

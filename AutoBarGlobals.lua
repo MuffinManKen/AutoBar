@@ -114,12 +114,14 @@ AutoBarGlobalDataObject = {
 	is_wrath_wow = (WOW_PROJECT_ID == WOW_PROJECT_WRATH_CLASSIC),
 	is_mop_wow = (WOW_PROJECT_ID == WOW_PROJECT_MISTS_CLASSIC),
 
+
 	default_button_width = 36,
 	default_button_height = 36,
 
 	MAX_BAG_SLOTS = Constants.InventoryConstants.NumBagSlots + (Constants.InventoryConstants.NumReagentBagSlots or 0)
 }
 AutoBarGlobalDataObject.is_forever_wow = (AutoBarGlobalDataObject.game_name == "Camelot")
+AutoBarGlobalDataObject.are_mounts_spells = (AutoBarGlobalDataObject.is_forever_wow or AutoBarGlobalDataObject.is_mainline_wow)
 
 -- AutoBar's own project identifiers, resolved from the client-native "X-Game" TOC template
 -- variable ([Game], substituted by the client itself -- see the TOC files' "## X-Game: [Game]"
@@ -370,23 +372,6 @@ function code.ClearNormalTexture(p_frame)
 		p_frame:SetNormalTexture(nil)
 	end
 end
-
-
---[[ function AB.FrameInsp(p_frame)
-
-	local frame = p_frame
-
-	print("Type:", frame:GetAttribute("type"),"type1:", frame:GetAttribute("type1"), "type2:", frame:GetAttribute("type2"), "ItemID:", frame:GetAttribute("itemID"), "Category:", frame:GetAttribute("category") )
-	print("Item:", frame:GetAttribute("item"))
-	print("State:", frame:GetAttribute("state"))
-	print("Attribute:", frame:GetAttribute("attribute"))
-	print("Action:", frame:GetAttribute("action"),"Action1:", frame:GetAttribute("action1"), "Action2:", frame:GetAttribute("action2"), "ActionPage:", frame:GetAttribute("actionpage"))
-	print("Macro:", frame:GetAttribute("macro"), "MacroText:", frame:GetAttribute("macrotext"))
-	print("Spell:", frame:GetAttribute("spell"), "Spell1:", frame:GetAttribute("spell1"), "Spell2:", frame:GetAttribute("spell2"))
-	print("Unit:", frame:GetAttribute("unit"), "HelpButton:", frame:GetAttribute("helpbutton"), "harmbutton:", frame:GetAttribute("harmbutton"))
-
-end
- ]]
 
 
 ---@param p_spell_id number
@@ -659,16 +644,7 @@ AB.GetAddOnMetadata = C_AddOns.GetAddOnMetadata
 
 AB.GetItemSpell = GetItemSpell or C_Item.GetItemSpell	---@diagnostic disable-line: deprecated
 
-
-
-if (AutoBarGlobalDataObject.is_mainline_wow) then
--------------------------------------------------------------------
---
--- WoW Retail
---
--------------------------------------------------------------------
-
-	AutoBarGlobalDataObject.is_toy_usable_cache = {}
+if (AutoBarGlobalDataObject.are_mounts_spells) then
 	AutoBarGlobalDataObject.mount_data_cache_by_id = {}
 
 	function AB.EraseMountInfoCache()
@@ -693,6 +669,18 @@ if (AutoBarGlobalDataObject.is_mainline_wow) then
 		end
 		return mdc[p_id]
 	end
+
+end
+
+if (AutoBarGlobalDataObject.is_mainline_wow) then
+-------------------------------------------------------------------
+--
+-- WoW Retail
+--
+-------------------------------------------------------------------
+
+	AutoBarGlobalDataObject.is_toy_usable_cache = {}
+
 
 	--This should query a global guid registry and then the specific ones if not found.
 	function AB.InfoFromGUID(p_guid)	---@diagnostic disable-line: duplicate-set-field

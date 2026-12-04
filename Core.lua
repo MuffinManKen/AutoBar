@@ -135,6 +135,14 @@ function AutoBar.ConfigToggle()
 end
 
 
+---@param p_event_name string
+local function register_event_safe(p_event_name)
+
+	local ok = pcall(AutoBar.frame.RegisterEvent, AutoBar.frame, p_event_name)
+    if not ok then code.log_warning("Event does not exist:", p_event_name) end
+
+end
+
 function AutoBar:InitializeZero()
 
 	AutoBar.player_faction_name = UnitFactionGroup("player")
@@ -155,36 +163,25 @@ function AutoBar:InitializeZero()
 
 	AB.UpdateAllLinear()
 	AB.RegisterOverrideBindings()
+
 	AutoBar.frame:RegisterEvent("UPDATE_BINDINGS")
-
-
 	AutoBar.frame:RegisterEvent("BAG_UPDATE")
 	AutoBar.frame:RegisterEvent("BAG_UPDATE_DELAYED")
 	AutoBar.frame:RegisterEvent("PLAYER_EQUIPMENT_CHANGED")
 	AutoBar.frame:RegisterUnitEvent("UNIT_SPELLCAST_SUCCEEDED", "player")
 
-	local ok = pcall(AutoBar.frame.RegisterEvent, AutoBar.frame, "LEARNED_SPELL_IN_TAB")
-    if not ok then code.log_warning("Event does not exist:", "LEARNED_SPELL_IN_TAB") end
-    ok = pcall(AutoBar.frame.RegisterEvent, AutoBar.frame, "LEARNED_SPELL_IN_SKILL_LINE")
-    if not ok then code.log_warning("Event does not exist:", "LEARNED_SPELL_IN_SKILL_LINE") end
-
-	ok = pcall(AutoBar.frame.RegisterEvent, AutoBar.frame, "COMPANION_LEARNED")
-	if not ok then code.log_warning("Event does not exist:", "COMPANION_LEARNED") end
-	ok = pcall(AutoBar.frame.RegisterEvent, AutoBar.frame, "NEW_MOUNT_ADDED")
-	if not ok then code.log_warning("Event does not exist:", "NEW_MOUNT_ADDED") end
+	register_event_safe("LEARNED_SPELL_IN_TAB")
+    register_event_safe("LEARNED_SPELL_IN_SKILL_LINE")
+    register_event_safe("COMPANION_LEARNED")
+    register_event_safe("NEW_MOUNT_ADDED")
+    register_event_safe("QUEST_LOG_UPDATE")
+    register_event_safe("TOYS_UPDATED")
 
 	if(AutoBarDB2.settings.handle_spell_changed) then
 		AutoBar.frame:RegisterEvent("SPELLS_CHANGED")
 	end
 	AutoBar.frame:RegisterEvent("ACTIONBAR_UPDATE_USABLE")
-
 	AutoBar.frame:RegisterEvent("QUEST_ACCEPTED")
-
-
-	if (ABGData.is_mainline_wow) then
-		AutoBar.frame:RegisterEvent("QUEST_LOG_UPDATE")
-		AutoBar.frame:RegisterEvent("TOYS_UPDATED")
-	end
 
 
 	-- For item use restrictions
@@ -305,7 +302,6 @@ function AB.events.QUEST_ACCEPTED(p_arg1, p_arg2)
 		quest_idx = code.GetLogIndexForQuestID(p_arg1)
 	end
 
-
 	--code.log_warning("QUEST_ACCEPTED","   Idx:", quest_idx, " ID: ", p_arg1)
 
 	if(quest_idx) then
@@ -320,38 +316,35 @@ function AB.events.QUEST_ACCEPTED(p_arg1, p_arg2)
 	AB.LogEventEnd("QUEST_ACCEPTED", p_arg1, p_arg2)
 end
 
-if (ABGData.is_mainline_wow) then
 
-	function AB.events.QUEST_LOG_UPDATE()
-		AB.LogEventStart("QUEST_LOG_UPDATE")
-		--code.log_warning("QUEST_LOG_UPDATE")
-		local needs_item_update = false
+function AB.events.QUEST_LOG_UPDATE()
+	AB.LogEventStart("QUEST_LOG_UPDATE")
+	--code.log_warning("QUEST_LOG_UPDATE")
+	local needs_item_update = false
 
-		--Make sure we're in the world. Should always be the case, but stuff loads in odd orders
-		if(AutoBar.inWorld and AutoBarCategoryList["Dynamic.Quest"]) then
-			local num_entries, _num_quests = AB.GetNumQuestLogEntries()	--TODO: Remove this after Shadowlands and Classic no longer need the shim
-			--code.log_warning(num_entries, " ",  _num_quests)
-			for i = 1, num_entries do
-				local link = GetQuestLogSpecialItemInfo(i)
-				if(link) then
-					--code.log_warning("   ", link)
-					add_item_to_dynamic_category(link, "Dynamic.Quest")
-					needs_item_update = true
-				end
-			end
-
-			if needs_item_update then
-				ABGData.TickScheduler.FullScanItemsFlag = true
-				AB.ABScheduleUpdate(tick.UpdateItemsID)
+	--Make sure we're in the world. Should always be the case, but stuff loads in odd orders
+	if(AutoBar.inWorld and AutoBarCategoryList["Dynamic.Quest"]) then
+		local num_entries, _num_quests = AB.GetNumQuestLogEntries()
+		--code.log_warning(num_entries, " ",  _num_quests)
+		for i = 1, num_entries do
+			local link = GetQuestLogSpecialItemInfo(i)
+			if(link) then
+				--code.log_warning("   ", link)
+				add_item_to_dynamic_category(link, "Dynamic.Quest")
+				needs_item_update = true
 			end
 		end
 
-
-		AB.LogEventEnd("QUEST_LOG_UPDATE")
-
+		if needs_item_update then
+			ABGData.TickScheduler.FullScanItemsFlag = true
+			AB.ABScheduleUpdate(tick.UpdateItemsID)
+		end
 	end
 
+	AB.LogEventEnd("QUEST_LOG_UPDATE")
+
 end
+
 
 function AB.events.COMPANION_LEARNED()
 
@@ -428,7 +421,6 @@ function AB.events.PLAYER_ENTERING_WORLD()
 	AutoBarSearch:RebuildToyFavorites()
 
 	register_sticky_frames()
-
 
 	AB.UpdateAllLinear()
 
@@ -1220,8 +1212,7 @@ function AB.UpdateActive()
 
 	AB.LogEventEnd("AB.UpdateActive")
 
-	return AB.UpdateButtons();
-	--return tick.UpdateButtonsID;
+	return tick.UpdateButtonsID;
 
 end
 

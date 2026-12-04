@@ -61,6 +61,12 @@ end
 function AutoBarButtonMount:Refresh(parentBar, buttonDB)
 	AutoBarButtonMount.super.Refresh(self, parentBar, buttonDB)
 
+	if(buttonDB.mount_show_rng_fave) then
+		self:AddCategory("Macro.Mount.SummonRandomFave")
+	else
+		self:DeleteCategory("Macro.Mount.SummonRandomFave")
+	end
+
 	if (not AutoBarCategoryList["Spell.Mount"]) then
 		--AutoBarButtonMount:init hasn't run, so skip
 		--print("Skipping AutoBarButtonMount:Refresh  UpdateMount:" .. tostring(updateMount));
@@ -106,6 +112,8 @@ function AutoBarButtonMount:Refresh(parentBar, buttonDB)
 			end
 
 		end
+
+		category.castCount = # category.castList
 
 		if(buttonDB.mount_reverse_sort) then
 			table.sort(category.castList, forward_sort_func)

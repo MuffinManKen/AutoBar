@@ -46,7 +46,7 @@ do
 
 	local function DragLinkGetTexture(self)
 		if (self.dragLinkType == "item") then
-			local texture = select(10, GetItemInfo(self.itemId or self.value))
+			local texture = select(10, C_Item.GetItemInfo(self.itemId or self.value))
 			return texture or "Interface\\Icons\\INV_Misc_QuestionMark"
 		elseif (self.dragLinkType == "spell") then
 			local texture = C_Spell.GetSpellTexture(self.value)
