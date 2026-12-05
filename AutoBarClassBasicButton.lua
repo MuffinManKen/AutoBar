@@ -353,12 +353,17 @@ function AutoBar.Class.BasicButton:UpdateUsable()
 
 	if (itemType == "item") then
 		local itemId = frame:GetAttribute("itemId")
-		isUsable = code.IsUsableItem(itemId)
-		if (isUsable) then
-			-- Single use in combat potion hack
-			local _, _, enabled = C_Container.GetItemCooldown(itemId)
-			if (not enabled) then
-				isUsable = false
+		local category = AutoBarCategoryList[frame:GetAttribute("category")]
+		if (category and category.nonCombat and InCombatLockdown()) then
+			isUsable = false
+		else
+			isUsable = code.IsUsableItem(itemId)
+			if (isUsable) then
+				-- Single use in combat potion hack
+				local _, _, enabled = C_Container.GetItemCooldown(itemId)
+				if (not enabled) then
+					isUsable = false
+				end
 			end
 		end
 	elseif (itemType == "spell") then

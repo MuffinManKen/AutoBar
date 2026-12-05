@@ -448,8 +448,10 @@ function AutoBarButton:SetupPopups(nItems)
 		elseif (self.buttonDB.alwaysPopup) then
 			popupButton.frame:Show()
 			popupHeader:Show()
+			popupButton:UpdateUsable()
 		else
 			popupButton.frame:Show()
+			popupButton:UpdateUsable()
 		end
 	end
 end
