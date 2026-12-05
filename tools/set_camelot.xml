@@ -147,16 +147,12 @@
 		</Inclusion>
 	</Set>
 
-	<!--Set name="Muffin.Poison.Lethal">
-		<Inclusion ftype="wowhead" url="temporary-item-enhancements/name:poison">
-			<Test field="name" pattern="Deadly|Instant" />
-		</Inclusion>
+	<Set name="Muffin.Poison.Lethal">
+		<Inclusion ftype="muffin_data" field="item_name" pattern="^(Instant Poison|Deadly Poison|Occult Poison)" />
 	</Set>
 	<Set name="Muffin.Poison.Nonlethal">
-		<Inclusion ftype="wowhead" url="temporary-item-enhancements/name:poison">
-			<Test field="name" pattern="Crippling|wound|mind-numbing" />
-		</Inclusion>
-	</Set-->
+		<Inclusion ftype="muffin_data" field="item_name" pattern="^(Crippling Poison|Mind-numbing Poison|Wound Poison|Numbing Poison|Atrophic Poison|Sebacious Poison)" />
+	</Set>
 
 
 
