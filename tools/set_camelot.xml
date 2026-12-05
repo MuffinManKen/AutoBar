@@ -127,7 +127,16 @@
 		</Inclusion>
 	</Set>
 	<Set name="Muffin.Stones.Health">
-		<Inclusion ftype="wowhead" url="items/name:healthstone" />
+		<Inclusion ftype="muffin_data" field="item_name" pattern="^(Minor |Lesser |Greater |Major )?Healthstone$" />
+	</Set>
+	<Set name="Muffin.Stones.Soulstone">
+		<Inclusion ftype="muffin_data" field="item_name" pattern="^(Minor |Lesser |Greater |Major )?Soulstone$" />
+	</Set>
+	<Set name="Muffin.Stones.Firestone">
+		<Inclusion ftype="muffin_data" field="item_name" pattern="^(Lesser |Greater |Major )?Firestone$" />
+	</Set>
+	<Set name="Muffin.Stones.Spellstone">
+		<Inclusion ftype="muffin_data" field="item_name" pattern="^(Greater |Major )?Spellstone$" />
 	</Set>
 	<Set name="Muffin.Mounts.Item">
 		<Inclusion ftype="wowhead" url="mount-items" />

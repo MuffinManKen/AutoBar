@@ -30,6 +30,13 @@ function AB.InitializeCategories()
 
 	AutoBarCategoryList["Muffin.Misc.Hearth"] = ItemsCategory:new("Muffin.Misc.Hearth", "INV_Misc_Rune_01", "Muffin.Misc.Hearth")
 
+	AutoBarCategoryList["Muffin.Stones.Soulstone"] = ItemsCategory:new("Muffin.Stones.Soulstone", "INV_Misc_Food_95_Grainbread", "Muffin.Stones.Soulstone")
+	AutoBarCategoryList["Muffin.Stones.Soulstone"]:SetTargeted(true)
+	AutoBarCategoryList["Muffin.Stones.Firestone"] = ItemsCategory:new("Muffin.Stones.Firestone", "INV_Misc_Food_95_Grainbread", "Muffin.Stones.Firestone")
+	AutoBarCategoryList["Muffin.Stones.Firestone"]:SetTargeted("WEAPON")
+	AutoBarCategoryList["Muffin.Stones.Spellstone"] = ItemsCategory:new("Muffin.Stones.Spellstone", "INV_Misc_Food_95_Grainbread", "Muffin.Stones.Spellstone")
+	AutoBarCategoryList["Muffin.Stones.Spellstone"]:SetTargeted("WEAPON")
+
 	AutoBarCategoryList["Spell.Warlock.Create Healthstone"] = SpellsCategory:new( "Spell.Warlock.Create Healthstone", spellIconList["Create Healthstone"],
 	{
 		"WARLOCK", code.get_spell_name_by_name("Create Healthstone (Minor)"),

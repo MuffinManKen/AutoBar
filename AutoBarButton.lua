@@ -1148,6 +1148,9 @@ function AutoBarButtonBuff:init(parentBar, buttonDB)
 	self:AddCategory("Consumable.Buff.Shield")
 	self:AddCategory("Consumable.Buff.Other.Self")
 	self:AddCategory("Consumable.Buff Group.General.Target")
+	if (AutoBarCategoryList["Muffin.Stones.Soulstone"]) then
+		self:AddCategory("Muffin.Stones.Soulstone")
+	end
 	self:AddCategory("Consumable.Buff Group.General.Self")
 	self:AddCategory("Consumable.Buff.Water Breathing")
 
@@ -1182,6 +1185,13 @@ function AutoBarButtonBuffWeapon:init(parentBar, buttonDB)
 
 	self:AddCategory("Consumable.Weapon Buff")
 	self:AddCategory("Spell.Buff.Weapon")
+
+	if (AutoBarCategoryList["Muffin.Stones.Firestone"]) then
+		self:AddCategory("Muffin.Stones.Firestone")
+	end
+	if (AutoBarCategoryList["Muffin.Stones.Spellstone"]) then
+		self:AddCategory("Muffin.Stones.Spellstone")
+	end
 
 	if (ABGData.is_mainline_wow) then
 		self:AddCategory("Spell.Poison.Lethal")
