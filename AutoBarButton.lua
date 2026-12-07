@@ -284,6 +284,7 @@ local function UpdateHandlers(frame)
 	end
 
 	buttonData.arrangeOnUse = itemId
+	AutoBar.Class.BasicButton.UpdateCount(frame.class)
 end
 
 
