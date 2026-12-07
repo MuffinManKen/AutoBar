@@ -2,7 +2,7 @@ local _, AB = ...
 
 local types = AB.types	---@class ABTypes
 local code = AB.code	---@class ABCode
---local AutoBar = AutoBar
+local AutoBar = AutoBar
 local ABGData = AutoBarGlobalDataObject
 local spellIconList = ABGData.spell_icon_list
 --local L = AutoBarGlobalDataObject.locale
@@ -27,6 +27,11 @@ function AB.InitializeCategories()
 	AutoBarCategoryList["Muffin.Mounts.Paladin"]:SetNonCombat(true)
 	AutoBarCategoryList["Muffin.Mounts.Warlock"] = SpellsCategory:new("Muffin.Mounts.Warlock", "ability_mount_ridinghorse", nil, nil, "Muffin.Mounts.Warlock")
 	AutoBarCategoryList["Muffin.Mounts.Warlock"]:SetNonCombat(true)
+
+	local class_mount_set = "Muffin.Mounts." .. AutoBar.NiceClass
+	AutoBarCategoryList["Muffin.Mounts"] = SpellsCategory:new(
+		"Muffin.Mounts", "ability_mount_ridinghorse", nil, nil, AutoBarCategoryList[class_mount_set] and class_mount_set)
+	AutoBarCategoryList["Muffin.Mounts"]:SetNonCombat(true)
 
 	AutoBarCategoryList["Muffin.Misc.Hearth"] = ItemsCategory:new("Muffin.Misc.Hearth", "INV_Misc_Rune_01", "Muffin.Misc.Hearth")
 
