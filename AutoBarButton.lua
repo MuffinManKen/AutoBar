@@ -2611,11 +2611,8 @@ if ABGData.are_mounts_spells then
 		if(buttonDB.mount_show_class == true) then
 			self:AddCategory("Misc.Mount.Summoned")
 			local class = AutoBar.CLASS
-			if (class == "PALADIN" or class == "DEATHKNIGHT" or class == "WARLOCK") then
-				local class_mounts = ABGData.is_forever_wow and ("Muffin.Mounts." .. AutoBar.NiceClass) or "Muffin.Mounts"
-				if (AutoBarCategoryList[class_mounts]) then
-					self:AddCategory(class_mounts)
-				end
+			if(class == "PALADIN" or class == "DEATHKNIGHT" or class == "WARLOCK") then
+				self:AddCategory("Muffin.Mounts")
 			end
 		end
 
