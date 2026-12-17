@@ -396,6 +396,12 @@ function code.cache_spell_data(p_spell_id, p_spell_name)
 
 		AutoBarGlobalDataObject.spell_name_list[p_spell_name] = name;
 		AutoBarGlobalDataObject.spell_icon_list[p_spell_name] = icon;
+		if (name ~= p_spell_name) then
+			-- Also key the icon by the localized name, since spell attributes
+			-- hold localized names (fast icon lookup by name otherwise only
+			-- ever hits on enUS clients).
+			AutoBarGlobalDataObject.spell_icon_list[name] = icon;
+		end
 	end
 
 

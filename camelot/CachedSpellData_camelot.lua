@@ -313,6 +313,12 @@ code.cache_spell_data(13262, "Disenchant");
 code.cache_spell_data(7411, "Enchanting");
 code.cache_spell_data(4036, "Engineering");
 code.cache_spell_data(2108, "Leatherworking");
+-- By-name icon lookup for 2108 does not yield the armor-kit icon on
+-- Camelot; restore the Leatherworking icon shown by the spellbook.
+ABGData.spell_icon_list["Leatherworking"] = "Interface\\Icons\\INV_Misc_ArmorKit_17";
+if (ABGData.spell_name_list["Leatherworking"]) then
+	ABGData.spell_icon_list[ABGData.spell_name_list["Leatherworking"]] = "Interface\\Icons\\INV_Misc_ArmorKit_17";
+end
 code.cache_spell_data(2656, "Smelting");
 code.cache_spell_data(3908, "Tailoring");
 code.cache_spell_data(7620, "Fishing");
