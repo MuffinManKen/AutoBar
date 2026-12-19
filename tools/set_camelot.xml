@@ -20,6 +20,7 @@
 
 
 	<Set name="Muffin.Explosives">
+		<Inclusion ftype="muffin_data" field="item_name" pattern="^Riverglades Marsh Gas$" />
 		<Inclusion ftype="muffin_data" field="item_name" pattern="bomb|dynamite|\bcharge\b|explosive|grenade|land mine|mortar|big one|bigger one|blastpack|big daddy|landshark|\brocket\b|powderkeg|seaforium" />
 		<Intersect ftype="muffin_data" field="item_type" value="Consumable" />
 		<Intersect ftype="muffin_data" field="tooltip_single" pattern="\buse:" />
