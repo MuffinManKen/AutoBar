@@ -306,6 +306,7 @@ function AB.InitializeCategories()
 		"*", code.get_spell_name_by_name("Engineering"),
 		"*", code.get_spell_name_by_name("First Aid"),
 		"*", code.get_spell_name_by_name("Leatherworking"),
+		"*", code.get_spell_name_by_name("Tanning"),
 		"*", code.get_spell_name_by_name("Smelting"),
 		"*", code.get_spell_name_by_name("Tailoring"),
 	})

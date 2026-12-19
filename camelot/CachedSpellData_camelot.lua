@@ -308,11 +308,12 @@ code.cache_spell_data(3273, "First Aid");
 code.cache_spell_data(2259, "Alchemy");
 code.cache_spell_data(818, "Basic Campfire");
 code.cache_spell_data(2018, "Blacksmithing");
-code.cache_spell_data(2550, "Cooking");	--y
+code.cache_spell_data(2550, "Cooking");
 code.cache_spell_data(13262, "Disenchant");
 code.cache_spell_data(7411, "Enchanting");
 code.cache_spell_data(4036, "Engineering");
 code.cache_spell_data(2108, "Leatherworking");
+code.cache_spell_data(1278068, "Tanning");
 code.cache_spell_data(2656, "Smelting");
 code.cache_spell_data(3908, "Tailoring");
 code.cache_spell_data(7620, "Fishing");
