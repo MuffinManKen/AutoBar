@@ -374,31 +374,53 @@ function code.ClearNormalTexture(p_frame)
 end
 
 
+local pending_spell_cache = {}
+
+-- Queues a spell for resolution by code.resolve_spell_cache(). Deferred rather than resolved
+-- immediately because this is called from hundreds of bare top-level statements across every
+-- CachedSpellData_*.lua file at file-load time -- well before the world/character state (and
+-- especially newly-added spells) has necessarily settled.
 ---@param p_spell_id number
 ---@param p_spell_name string
 function code.cache_spell_data(p_spell_id, p_spell_name)
+	pending_spell_cache[#pending_spell_cache + 1] = {p_spell_id, p_spell_name}
+end
 
-	local name, _rank, icon = AB.GetSpellInfo(p_spell_id);
+-- Resolves every spell queued by code.cache_spell_data(). Called once from
+-- AutoBar:InitializeZero(), after PLAYER_ENTERING_WORLD, so spell/skill data has had a chance
+-- to fully sync from the server first.
+function code.resolve_spell_cache()
+	for _, entry in ipairs(pending_spell_cache) do
+		local p_spell_id, p_spell_name = entry[1], entry[2]
 
-	if (p_spell_id == 120145) then	-- Ancient Dalaran Port TODO: Generalize this
-		icon = 628678;
-	end
+		local name, _rank, icon = AB.GetSpellInfo(p_spell_id);
 
-	if(name == nil) then
-		code.log_warning("Invalid Spell ID:" .. p_spell_id .. " : " .. (p_spell_name or "Unknown"));
-	else
-		local is_passive = C_Spell.IsSpellPassive(p_spell_id)
-		if (is_passive) then
-			code.log_warning("Passive Spell:", p_spell_id, " ", (p_spell_name or "Unknown"))
-		elseif (is_passive == nil) then
-			code.log_warning("Passive Spell is null:", p_spell_id, " ", (p_spell_name or "Unknown"))
+		if (p_spell_id == 120145) then	-- Ancient Dalaran Port TODO: Generalize this
+			icon = 628678;
 		end
 
-		AutoBarGlobalDataObject.spell_name_list[p_spell_name] = name;
-		AutoBarGlobalDataObject.spell_icon_list[p_spell_name] = icon;
+		if(name == nil) then
+			code.log_warning("Invalid Spell ID:" .. p_spell_id .. " : " .. (p_spell_name or "Unknown"));
+		else
+			local is_passive = C_Spell.IsSpellPassive(p_spell_id)
+			if (is_passive) then
+				code.log_warning("Passive Spell:", p_spell_id, " ", (p_spell_name or "Unknown"))
+			elseif (is_passive == nil) then
+				code.log_warning("Passive Spell is null:", p_spell_id, " ", (p_spell_name or "Unknown"))
+			end
+
+			AutoBarGlobalDataObject.spell_name_list[p_spell_name] = name;
+			AutoBarGlobalDataObject.spell_icon_list[p_spell_name] = icon;
+			if (name ~= p_spell_name) then
+				-- Also key the icon by the localized name, since spell attributes
+				-- hold localized names (fast icon lookup by name otherwise only
+				-- ever hits on enUS clients).
+				AutoBarGlobalDataObject.spell_icon_list[name] = icon;
+			end
+		end
 	end
 
-
+	wipe(pending_spell_cache)
 end
 
 function code.get_spell_name_by_name(p_spell_name)

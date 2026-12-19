@@ -218,7 +218,11 @@ function AutoBar.Class.BasicButton:GetIconTexture(frame)
 	elseif (itemType == "spell") then
 		local spellName = frame:GetAttribute("spell")
 		if (spellName) then
-			texture = code.get_spell_icon_by_name_fast(spellName) or C_Spell.GetSpellTexture(spellName)
+			local spellInfo = AutoBarSearch and AutoBarSearch.GetRegisteredSpellInfo(spellName)
+			local spellID = tonumber(spellName) or (spellInfo and spellInfo.spell_id)
+			texture = code.get_spell_icon_by_name_fast(spellName)
+				or (spellID and C_Spell.GetSpellTexture(spellID))
+				or C_Spell.GetSpellTexture(spellName)
 
 			-- Add a blue border if button is a spell
 			borderColor = borderBlue

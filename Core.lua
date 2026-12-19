@@ -159,6 +159,8 @@ function AutoBar:InitializeZero()
 
 	AutoBar.InitializeDB()
 	AutoBar:InitializeOptions()
+	code.resolve_spell_cache()
+	AB.ResolveButtonSpellNames()
 	AutoBar.Initialize()
 
 	AB.UpdateAllLinear()

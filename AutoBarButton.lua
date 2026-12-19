@@ -644,11 +644,19 @@ local function ClearButtonAttributes(frame)
 	frame:SetAttribute("itemId", nil)
 end
 
-local SPELL_FEED_PET = code.get_spell_name_by_name("Feed Pet")
-local SPELL_PICK_LOCK = code.get_spell_name_by_name("Pick Lock")
+-- These are resolved lazily (see AB.ResolveButtonSpellNames below, called from
+-- AutoBar:InitializeZero) rather than immediately here, since this file loads well before
+-- code.resolve_spell_cache() runs and spell names aren't cached yet at this point.
+local SPELL_FEED_PET
+local SPELL_PICK_LOCK
 local SPELL_MILL_HERB
-if(ABGData.is_mainline_wow) then
-	SPELL_MILL_HERB = code.get_spell_name_by_name("Milling")
+
+function AB.ResolveButtonSpellNames()
+	SPELL_FEED_PET = code.get_spell_name_by_name("Feed Pet")
+	SPELL_PICK_LOCK = code.get_spell_name_by_name("Pick Lock")
+	if(ABGData.is_mainline_wow) then
+		SPELL_MILL_HERB = code.get_spell_name_by_name("Milling")
+	end
 end
 
 local TRINKET1_SLOT = 13
@@ -1310,66 +1318,38 @@ function AutoBarButtonCrafting:init(parentBar, buttonDB)
 	self:AddCategory("Spell.Crafting")
 end
 
-if (ABGData.is_mainline_wow) then
-	--TODO: Clean up all this crap once I know it's working
-	--TODO: Would this nonsense be fixed by using IsSpellKnownOrOverridesKnown?
-	local function find_known_spell(p_list)
-		for _i, id in ipairs(p_list) do
-			if C_SpellBook.IsSpellInSpellBook(id) then
-				return id
+if (ABGData.is_mainline_wow or ABGData.is_forever_wow) then
+	-- Resolve a profession category's display name to the player's live castable spell ID
+	-- and the profession's own icon texture, straight from the game's current profession
+	-- slots. This is immune to spell-icon mapping bugs that can hit individual spell IDs
+	-- (e.g. Leatherworking on Forever), and -- unlike a hardcoded per-expansion ID list --
+	-- it automatically picks up any new parallel opener spells Blizzard adds later. Scoped
+	-- to retail and Forever, the two flavors that still receive regular content changes; the
+	-- other (frozen-in-time) flavors may not have C_SpellBook/Enum.SpellBookSpellBank at all.
+	local function find_profession_spell(p_profession_name)
+		local prim1, prim2, sec1, sec2, sec3, sec4, sec5 = GetProfessions()
+		local skillIndexes = {prim1, prim2, sec1, sec2, sec3, sec4, sec5}
+		for i = 1, 7 do
+			local skillIndex = skillIndexes[i]
+			if (skillIndex) then
+				local name, texture, _rank, _maxRank, _numSpells, spellOffset = GetProfessionInfo(skillIndex)
+				if (name == p_profession_name) then
+					local spellBookItemInfo = C_SpellBook.GetSpellBookItemInfo(spellOffset + 1, Enum.SpellBookSpellBank.Player)
+					if (spellBookItemInfo and spellBookItemInfo.spellID) then
+						spellIconList[p_profession_name] = texture
+						return spellBookItemInfo.spellID
+					end
+				end
 			end
 		end
 	end
 
-	local cooking_spell_id
-	local jc_spell_id
-	local alchemy_spell_id
-	local lw_spell_id
-	local scribe_spell_id
-	local smith_spell_id
-	local chant_spell_id
-	local tailor_spell_id
-	local eng_spell_id
-
 	function AutoBarButtonCrafting:SetupAttributes(button, bag, slot, spell, macroId, p_type_id, p_info_data, itemId, itemData)
-
-		local debug = false --= true or (spell == "Cooking")
-
-		if (debug) then print("Spell:", spell, "ItemId:", itemId, ABGData.spell_name_list[spell], ABGData.spell_name_list["Cooking"]); end
-
-			if(spell == ABGData.spell_name_list["Jewelcrafting"]) then
-				jc_spell_id = jc_spell_id or find_known_spell({25229, 158750, 195116, 25230, 28894, 28895, 28897, 51311, 73318, 110420, 264532})
-				spell = jc_spell_id
-			elseif (spell == ABGData.spell_name_list["Alchemy"]) then
-				alchemy_spell_id = alchemy_spell_id or find_known_spell({2259, 195095, 156606, 3101, 3464, 11611, 28596, 51304, 80731, 105206, 264211})
-				spell = alchemy_spell_id
-			elseif (spell == ABGData.spell_name_list["Leatherworking"]) then
-				lw_spell_id = lw_spell_id or find_known_spell({2108, 158752, 195119, 3104, 3811, 10662, 32549, 51302, 81199, 110423, 264577})
-				spell = lw_spell_id
-			elseif (spell == ABGData.spell_name_list["Inscription"]) then
-				scribe_spell_id = scribe_spell_id or find_known_spell({45357, 195115, 158748, 45358, 45359, 45360, 45361, 45363, 86008, 110417, 264494})
-				spell = scribe_spell_id
-			elseif (spell == ABGData.spell_name_list["Blacksmithing"]) then
-				smith_spell_id = smith_spell_id or find_known_spell({2018, 195097, 158737, 3100, 3538, 9785, 29844, 51300, 76666, 110396, 264434})
-				spell = smith_spell_id
-			elseif (spell == ABGData.spell_name_list["Cooking"]) then
-				cooking_spell_id = cooking_spell_id or find_known_spell({2550, 158765, 3102, 3413, 18260, 33359, 51296, 88053, 104381, 195128 })
-				spell = cooking_spell_id
-			elseif (spell == ABGData.spell_name_list["Enchanting"]) then
-				chant_spell_id = chant_spell_id or find_known_spell({7411, 195096, 158716, 7412, 7413, 13920, 28029, 51313, 74258, 110400, 264455})
-				spell = chant_spell_id
-			elseif (spell == ABGData.spell_name_list["Tailoring"]) then
-				tailor_spell_id = tailor_spell_id or find_known_spell({3908, 195126, 158758, 3909, 3910, 12180, 26790, 51309, 75156, 110426, 264616})
-				spell = tailor_spell_id
-			elseif (spell == ABGData.spell_name_list["Engineering"]) then
-				eng_spell_id = eng_spell_id or find_known_spell({4036, 195112, 49383, 158739, 4037, 4038, 12656, 30350, 51306, 82774, 110403, 264475})
-				spell = eng_spell_id
-			end
-
-		if (debug) then print("Spell:", spell, "ItemId:", itemId, ABGData.spell_name_list[spell], ABGData.spell_name_list["Cooking"]); end
+		if (spell) then
+			spell = find_profession_spell(spell) or spell
+		end
 
 		AutoBarButtonCrafting.super.SetupAttributes(self, button, bag, slot, spell, macroId, p_type_id, p_info_data, itemId, itemData)
-
 	end
 end
 
