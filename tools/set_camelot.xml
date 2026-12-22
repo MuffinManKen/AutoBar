@@ -20,10 +20,13 @@
 
 
 	<Set name="Muffin.Explosives">
-		<Inclusion ftype="muffin_data" field="item_name" pattern="bomb|dynamite|\bcharge\b|explosive|grenade|land mine|mortar|big one|bigger one|blastpack|big daddy|landshark|\brocket\b|powderkeg|seaforium" />
+		<Inclusion ftype="muffin_data" field="item_name" pattern="bomb|\bcharge\b|explosive|grenade|land mine|bigger one|blastpack|big daddy|landshark|powderkeg" />
+		<Inclusion ftype="muffin_data" field="tooltip_single" pattern="\d+ yards? radius|\d+ yd radius|blast radius" />
 		<Intersect ftype="muffin_data" field="item_type" value="Consumable" />
 		<Intersect ftype="muffin_data" field="tooltip_single" pattern="\buse:" />
 		<Exclusion ftype="muffin_data" field="tooltip_single" pattern="curio|recipe|alcoholic beverage|adds this toy|champion equipment|restores? [\d,]+%? (?:of your )?(?:maximum )?(?:health|mana)|add the explosive affix|quest item|\bequip\b|unlocks the|summons the assistance|launch yourself|gain \d+.*mana|firework|carousel|mohawk|party favor|guided rocket kit|cluster launcher" />
+		<Exclusion ftype="muffin_data" field="item_sub_type" pattern="^Scrolls$" />
+		<Exclusion ftype="muffin_data" field="item_name" pattern="^Oil of Immolation$|^Foxtail Ward$" />
 	</Set>
 
 	<Set name="Muffin.Flask">
