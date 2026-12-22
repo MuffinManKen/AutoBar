@@ -284,6 +284,8 @@ local function UpdateHandlers(frame)
 	end
 
 	buttonData.arrangeOnUse = itemId
+
+	frame.class:UpdateCount()
 end
 
 
