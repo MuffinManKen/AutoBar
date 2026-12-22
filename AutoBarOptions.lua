@@ -1435,7 +1435,7 @@ function AutoBar:CreateOptionsAce3()
 						cont_text = {
 						    type = "description",
 							order = 1,
-						    name = "Maggz, Sinewyk, Korbl, jasskin",
+						    name = "Maggz, Sinewyk, Korbl, jasskin, mtbeaver",
 						    desc = "Helpful people",
 						    fontSize = "medium",
 						}
