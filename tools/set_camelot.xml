@@ -79,6 +79,43 @@
 		<Intersect ftype="muffin_data" field="item_type" value="Consumable" />
 	</Set>
 
+
+	<Set name="Muffin.Potion.Health">
+		<Inclusion ftype="muffin_data" field="tooltip_single" pattern="(restores?|heals?) [\d,]+%? (?:to [\d,]+%? )?health\b" />
+		<Intersect ftype="muffin_data" field="item_sub_type" value="Potions" />
+		<Exclusion ftype="muffin_data" field="tooltip_single" pattern="mana" />
+		<Exclusion ftype="muffin_data" field="item_name" pattern="deprecated|\[ph\]|\[dep\]" />
+	</Set>
+	<Set name="Muffin.Potion.Mana">
+		<Inclusion ftype="muffin_data" field="tooltip_single" pattern="(restores?|heals?) [\d,]+%? (?:to [\d,]+%? )?mana\b" />
+		<Intersect ftype="muffin_data" field="item_sub_type" value="Potions" />
+		<Exclusion ftype="muffin_data" field="tooltip_single" pattern="health" />
+		<Exclusion ftype="muffin_data" field="item_name" pattern="deprecated|\[ph\]|\[dep\]" />
+	</Set>
+	<Set name="Muffin.Potion.Combo">
+		<Inclusion ftype="muffin_data" field="tooltip_single" pattern="(restores?|heals?) [\d,]+%? (?:to [\d,]+%? )?(?:health|mana)\b" />
+		<Intersect ftype="muffin_data" field="item_sub_type" value="Potions" />
+		<Intersect ftype="muffin_data" field="tooltip_single" pattern="health" />
+		<Intersect ftype="muffin_data" field="tooltip_single" pattern="mana" />
+		<Exclusion ftype="muffin_data" field="item_name" pattern="deprecated|\[ph\]|\[dep\]" />
+	</Set>
+	<Set name="Muffin.Potion.Buff">
+		<Inclusion ftype="muffin_data" field="tooltip_single" pattern="increases (?:your )?(?:attack power|spell damage|spell healing|armor|your resistance to)" />
+		<Intersect ftype="muffin_data" field="item_sub_type" value="Potions" />
+		<Exclusion ftype="muffin_data" field="item_name" pattern="deprecated|\[ph\]|\[dep\]" />
+	</Set>
+	<Set name="Muffin.Potion.Rage">
+		<Inclusion ftype="muffin_data" field="tooltip_single" pattern="increases rage by" />
+		<Intersect ftype="muffin_data" field="item_sub_type" value="Potions" />
+		<Exclusion ftype="muffin_data" field="item_name" pattern="deprecated|\[ph\]|\[dep\]" />
+	</Set>
+	<Set name="Muffin.Potion.Water Breathing">
+		<Inclusion ftype="muffin_data" field="tooltip_single" pattern="breathe water|water breathing|breathe underwater|breathing underwater" />
+		<Intersect ftype="muffin_data" field="item_sub_type" value="Potions" />
+		<Exclusion ftype="muffin_data" field="item_name" pattern="deprecated|\[ph\]|\[dep\]" />
+	</Set>
+
+
 	<Set name="Muffin.Gear.Trinket.Usable">
 		<Inclusion ftype="muffin_data" field="item_equip_location" value="INVTYPE_TRINKET" />
 		<Intersect ftype="muffin_data" field="tooltip_single" pattern="\buse:" />
