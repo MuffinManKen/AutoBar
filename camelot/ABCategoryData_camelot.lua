@@ -2,13 +2,14 @@ local _, AB = ...
 
 local types = AB.types	---@class ABTypes
 local code = AB.code	---@class ABCode
---local AutoBar = AutoBar
+local AutoBar = AutoBar
 local ABGData = AutoBarGlobalDataObject
 local spellIconList = ABGData.spell_icon_list
 --local L = AutoBarGlobalDataObject.locale
 local ItemsCategory = AB.ItemsCategory
 --local MacroTextCategory = AB.MacroTextCategory
 local SpellsCategory = AB.SpellsCategory
+local PT = LibStub("LibPeriodicTable-3.1")
 
 
 
@@ -21,10 +22,14 @@ function AB.InitializeCategories()
 	AutoBarCategoryList["Muffin.Poison.Nonlethal"] = ItemsCategory:new("Muffin.Poison.Nonlethal", "INV_Misc_Food_95_Grainbread", "Muffin.Poison.Nonlethal")
 	AutoBarCategoryList["Muffin.Poison.Nonlethal"]:SetTargeted("WEAPON")
 
-	AutoBarCategoryList["Muffin.Mounts.Paladin"] = SpellsCategory:new("Muffin.Mounts.Paladin", "ability_mount_ridinghorse", nil, nil, "Muffin.Mounts.Paladin")
-	AutoBarCategoryList["Muffin.Mounts.Paladin"]:SetNonCombat(true)
-	AutoBarCategoryList["Muffin.Mounts.Warlock"] = SpellsCategory:new("Muffin.Mounts.Warlock", "ability_mount_ridinghorse", nil, nil, "Muffin.Mounts.Warlock")
-	AutoBarCategoryList["Muffin.Mounts.Warlock"]:SetNonCombat(true)
+	-- Only Paladin/Warlock have a "Muffin.Mounts.<Class>" PT set defined right now, so check the
+	-- library directly rather than passing a pt_set name with no backing data (AddPTSetToRawList
+	-- prints a console warning for an unknown set). Every other class ends up with an empty,
+	-- harmless category.
+	local class_mount_set = "Muffin.Mounts." .. AutoBar.NiceClass
+	AutoBarCategoryList["Muffin.Mounts"] = SpellsCategory:new(
+		"Muffin.Mounts", "ability_mount_ridinghorse", nil, nil, PT:GetSetTable(class_mount_set) and class_mount_set)
+	AutoBarCategoryList["Muffin.Mounts"]:SetNonCombat(true)
 
 	AutoBarCategoryList["Muffin.Misc.Hearth"] = ItemsCategory:new("Muffin.Misc.Hearth", "INV_Misc_Rune_01", "Muffin.Misc.Hearth")
 

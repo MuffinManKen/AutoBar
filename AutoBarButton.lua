@@ -2590,10 +2590,9 @@ if ABGData.are_mounts_spells then
 
 		if(buttonDB.mount_show_class == true) then
 			self:AddCategory("Misc.Mount.Summoned")
-			local class = AutoBar.CLASS
-			if(class == "PALADIN" or class == "DEATHKNIGHT" or class == "WARLOCK") then
-				self:AddCategory("Muffin.Mounts")
-			end
+			-- Whether this actually contributes anything is entirely up to the per-class
+			-- "Muffin.Mounts.<Class>" PT set data -- no class whitelist needed here.
+			self:AddCategory("Muffin.Mounts")
 		end
 
 		if(buttonDB.mount_show_rng_fave == true) then
