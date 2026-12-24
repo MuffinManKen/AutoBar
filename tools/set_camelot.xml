@@ -114,7 +114,7 @@
 	</Set>
 	<Set name="Muffin.Potion.Water Breathing">
 		<Inclusion ftype="muffin_data" field="tooltip_single" pattern="breathe water|water breathing|breathe underwater|breathing underwater" />
-		<Intersect ftype="muffin_data" field="item_sub_type" value="Potions" />
+		<Intersect ftype="muffin_data" field="item_sub_type" pattern="^(?:Potions|Elixirs)$" />
 		<Exclusion ftype="muffin_data" field="item_name" pattern="deprecated|\[ph\]|\[dep\]" />
 	</Set>
 
