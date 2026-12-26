@@ -159,15 +159,16 @@ function AutoBarButtonMount:UpdateUsable()
 			frame.hotKey:SetVertexColor(1.0, 1.0, 1.0)
 		end
 
-		local popupHeader = self.frame.popupHeader
-		if (popupHeader) then
-			for _, popupButton in pairs(popupHeader.popupButtonList) do
+		if (self:IsPopupVisible()) then
+			for _, popupButton in pairs(self.frame.popupHeader.popupButtonList) do
 				frame = popupButton.frame
-				if (AutoBar.inCombat) then
-					frame.icon:SetVertexColor(0.4, 0.4, 0.4)
-				else
-					frame.icon:SetVertexColor(1.0, 1.0, 1.0)
-					frame.hotKey:SetVertexColor(1.0, 1.0, 1.0)
+				if (frame:IsShown()) then
+					if (AutoBar.inCombat) then
+						frame.icon:SetVertexColor(0.4, 0.4, 0.4)
+					else
+						frame.icon:SetVertexColor(1.0, 1.0, 1.0)
+						frame.hotKey:SetVertexColor(1.0, 1.0, 1.0)
+					end
 				end
 			end
 		end

@@ -800,7 +800,9 @@ end
 function Sorted:SetBest(buttonKey)
 	local sortedItems = AutoBarSearch.sorted:GetList(buttonKey)
 	local searchItems = AutoBarSearch.items:GetList()[buttonKey]
-	assert(searchItems, "Sorted:SetBest items["..tostring(buttonKey).."] is nil")
+	if (not searchItems) then
+		error("Sorted:SetBest items[" .. tostring(buttonKey) .. "] is nil")
+	end
 	local itemId, category, categoryInfo
 
 	local buttonDB = AutoBar.buttonDBList[buttonKey]
@@ -1213,18 +1215,27 @@ function AutoBarSearch:ScanRegisteredMacroText()
 end
 
 -- Adds p_item_id to the named dynamic category (eg "Dynamic.Quest", "Dynamic.Openable") if it isn't already there.
+-- Returns true if the item was newly added, false otherwise.
 -- NOTE: No effort is made to use anything smarter than a linear scan. As long as the list is small, this isn't worth worrying about.
 ---@param p_item_id integer
 ---@param p_category_name string
+---@return boolean
 function AutoBarSearch:AddItemToDynamicCategory(p_item_id, p_category_name)
+	if (not p_item_id) then
+		return false
+	end
+
 	local category = AutoBarCategoryList[p_category_name]
 
 	if (category) then
 		for _, existing_id in ipairs(category.items) do
-			if (existing_id == p_item_id) then return end
+			if (existing_id == p_item_id) then return false end
 		end
 		category.items[#category.items + 1] = p_item_id
+		return true
 	end
+
+	return false
 end
 
 ---@param p_item_id integer
@@ -1249,9 +1260,10 @@ local function add_found_item(p_item_id, p_bag, p_slot)
 	-- so Dynamic.Openable is grown live here from whatever the player actually encounters.
 	local itemInfo = C_Container.GetContainerItemInfo(p_bag, p_slot)
 	if (itemInfo and itemInfo.hasLoot) then
-		AutoBarSearch:AddItemToDynamicCategory(p_item_id, "Dynamic.Openable")
-		ABGData.TickScheduler.FullScanItemsFlag = true
-		AB.ABScheduleUpdate(ABGData.TickScheduler.UpdateItemsID)
+		if (AutoBarSearch:AddItemToDynamicCategory(p_item_id, "Dynamic.Openable")) then
+			ABGData.TickScheduler.FullScanItemsFlag = true
+			AB.ABScheduleUpdate(ABGData.TickScheduler.UpdateItemsID)
+		end
 	end
 --print("Stuff:Add bag " .. tostring(bag) .. " slot " .. tostring(slot))
 end
