@@ -319,21 +319,21 @@ function AutoBar.Class.BasicButton:UpdateCount()
 		end
 	end
 
-	local displayCount1 = (count1 > 999) and "*" or tostring(count1)
-	local displayCount2 = (count2 > 999) and "*" or tostring(count2)
-
 	if (itemType == "spell") then
 		if (count1 > 1 and count2 > 0) then
+			local displayCount1 = (count1 > 999) and "*" or tostring(count1)
+			local displayCount2 = (count2 > 999) and "*" or tostring(count2)
 			frame.count:SetText(displayCount1 .. "/" .. displayCount2)
 		elseif (count2 > 0) then
+			local displayCount2 = (count2 > 999) and "*" or tostring(count2)
 			frame.count:SetText("/" .. displayCount2)
 		elseif (count1 > 0) then
-			frame.count:SetText(displayCount1)
+			frame.count:SetText((count1 > 999) and "*" or tostring(count1))
 		else
 			frame.count:SetText("")
 		end
 	elseif (count1 > 1) then
-		frame.count:SetText(displayCount1)
+		frame.count:SetText((count1 > 999) and "*" or tostring(count1))
 	else
 		frame.count:SetText("")
 	end

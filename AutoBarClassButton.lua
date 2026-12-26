@@ -59,6 +59,18 @@ local function onReceiveDragFunc(button)
 	SetCursor(nil)
 end
 
+local function buttonHasRange(frame)
+	local itemType = frame:GetAttribute("type")
+	if (itemType == "item") then
+		local itemId = frame:GetAttribute("itemId")
+		return (itemId and C_Item.ItemHasRange(itemId)) and true or false
+	elseif (itemType == "spell") then
+		local spellName = frame:GetAttribute("spell")
+		return (spellName and C_Spell.SpellHasRange(spellName)) and true or false
+	end
+	return false
+end
+
 local function OnUpdateFunc(button, elapsed)
 	local self = button.class
 	self.elapsed = self.elapsed + elapsed
@@ -272,8 +284,6 @@ function AutoBar.Class.Button:CreateButtonFrame()
 	-- inherited from ActionButtonTemplate/SecureActionButtonTemplate's own OnLoad, but a
 	-- client update stopped that from happening -- register explicitly rather than rely on it.
 	frame:RegisterForDrag("LeftButton")
-
-	frame:SetScript("OnUpdate", OnUpdateFunc)
 
 	frame:SetScript("OnEnter", funcOnEnter)
 	frame:SetScript("OnLeave", funcOnLeave)
@@ -518,7 +528,11 @@ function AutoBar.Class.Button:UpdateButton()
 		self:UpdateUsable()
 		self:UpdateCooldown()
 		self:ShowButton()
-		frame:SetScript("OnUpdate", OnUpdateFunc)
+		if (self.flashing == 1 or buttonHasRange(frame)) then
+			frame:SetScript("OnUpdate", OnUpdateFunc)
+		else
+			frame:SetScript("OnUpdate", nil)
+		end
 	else
 		frame:SetScript("OnUpdate", nil)
 
@@ -567,14 +581,29 @@ function AutoBar.Class.Button:UpdateHotkeys()
 end
 
 
+-- Returns true when the button's popup flyout is currently visible on screen.
+function AutoBar.Class.Button:IsPopupVisible()
+	local frame = self.frame
+	local popupHeader = frame.popupHeader
+	if (not popupHeader or not popupHeader:IsVisible()) then
+		return false
+	end
+	local popupKeyHandler = frame.popupKeyHandler
+	if (popupKeyHandler and not popupKeyHandler:IsVisible()) then
+		return false
+	end
+	return true
+end
+
 -- Set cooldown for the button and popups if any
 function AutoBar.Class.Button:UpdateCooldown()
 	AutoBar.Class.Button.super.UpdateCooldown(self)
 
-	local popupHeader = self.frame.popupHeader
-	if (popupHeader) then
-		for _, popupButton in pairs(popupHeader.popupButtonList) do
-			popupButton:UpdateCooldown()
+	if (self:IsPopupVisible()) then
+		for _, popupButton in pairs(self.frame.popupHeader.popupButtonList) do
+			if (popupButton.frame:IsShown()) then
+				popupButton:UpdateCooldown()
+			end
 		end
 	end
 end
@@ -583,10 +612,9 @@ end
 -- Set count for the button and popups if any
 function AutoBar.Class.Button:UpdateCount()
 	AutoBar.Class.Button.super.UpdateCount(self)
-	if (AutoBarDB2.settings.show_count) then
-		local popupHeader = self.frame.popupHeader
-		if (popupHeader) then
-			for _, popupButton in pairs(popupHeader.popupButtonList) do
+	if (self:IsPopupVisible()) then
+		for _, popupButton in pairs(self.frame.popupHeader.popupButtonList) do
+			if (popupButton.frame:IsShown()) then
 				popupButton:UpdateCount()
 			end
 		end
@@ -599,10 +627,11 @@ function AutoBar.Class.Button:UpdateUsable()
 	if (itemType) then
 		AutoBar.Class.Button.super.UpdateUsable(self)
 
-		local popupHeader = self.frame.popupHeader
-		if (popupHeader) then
-			for _, popupButton in pairs(popupHeader.popupButtonList) do
-				popupButton:UpdateUsable()
+		if (self:IsPopupVisible()) then
+			for _, popupButton in pairs(self.frame.popupHeader.popupButtonList) do
+				if (popupButton.frame:IsShown()) then
+					popupButton:UpdateUsable()
+				end
 			end
 		end
 	elseif (category and (AutoBar.moveButtonsMode or AutoBarDB2.settings.show_empty_buttons or self.buttonDB.alwaysShow)) then
@@ -748,17 +777,19 @@ function AutoBar.Class.Button:OnUpdate(elapsed)
 	end
 
 	local frame = self.frame
-	local itemType = frame:GetAttribute("type")
 	local inRange = false
-	if (itemType == "item") then
-		local itemId = frame:GetAttribute("itemId")
-		if (C_Item.ItemHasRange(itemId)) then
-			inRange = C_Item.IsItemInRange(itemId, "target")
-		end
-	elseif (itemType == "spell") then
-		local spellName = frame:GetAttribute("spell")
-		if (C_Spell.SpellHasRange(spellName)) then
-			inRange = C_Spell.IsSpellInRange(spellName, "target")
+	if (UnitExists("target")) then
+		local itemType = frame:GetAttribute("type")
+		if (itemType == "item") then
+			local itemId = frame:GetAttribute("itemId")
+			if (itemId and C_Item.ItemHasRange(itemId)) then
+				inRange = C_Item.IsItemInRange(itemId, "target")
+			end
+		elseif (itemType == "spell") then
+			local spellName = frame:GetAttribute("spell")
+			if (spellName and C_Spell.SpellHasRange(spellName)) then
+				inRange = C_Spell.IsSpellInRange(spellName, "target")
+			end
 		end
 	end
 
@@ -766,26 +797,20 @@ function AutoBar.Class.Button:OnUpdate(elapsed)
 		frame.outOfRange = not inRange
 		self:UpdateUsable()
 	end
-
-
-	if (not self.updateTooltip) then
-		return
-	end
-
-	self.updateTooltip = self.updateTooltip - elapsed
-	if (self.updateTooltip > 0) then
-		return
-	end
 end
 
 function AutoBar.Class.Button:StartFlash()
 	self.flashing = 1
 	self.flashtime = 0
+	self.frame:SetScript("OnUpdate", OnUpdateFunc)
 end
 
 function AutoBar.Class.Button:StopFlash()
 	self.flashing = 0
 	self.frame.flash:Hide()
+	if (not buttonHasRange(self.frame)) then
+		self.frame:SetScript("OnUpdate", nil)
+	end
 end
 
 function AutoBar.Class.Button:ShowButton()

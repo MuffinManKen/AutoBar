@@ -43,6 +43,8 @@ AB.events = {}
 -- Single parent for key binding overides, and event handling
 AutoBar.frame = CreateFrame("Frame", "AutoBarEventFrame", UIParent)
 
+local event_last_tick = {}
+
 AutoBar.frame:SetScript("OnEvent",
 	function(_self, event, ...)
 
@@ -54,15 +56,14 @@ AutoBar.frame:SetScript("OnEvent",
 		end
 
 		if(AutoBarDB2.settings.throttle_event_limit > 0) then
-			local timer_name = event .. "_last_tick"
+			local last_tick = event_last_tick[event] or 0
 			local now = GetTime()
-			AutoBar[timer_name] = AutoBar[timer_name] or 0
 
-			if ((now - AutoBar[timer_name]) < AutoBarDB2.settings.throttle_event_limit) then
-				if (AutoBarDB2.settings.log_throttled_events) then print (" AutoBar Skipping " .. event .. "(" .. AutoBar[timer_name] .. ", " .. now .. ")", ...) end
+			if ((now - last_tick) < AutoBarDB2.settings.throttle_event_limit) then
+				if (AutoBarDB2.settings.log_throttled_events) then print (" AutoBar Skipping " .. event .. "(" .. last_tick .. ", " .. now .. ")", ...) end
 				return
 			end
-			AutoBar[timer_name] = now
+			event_last_tick[event] = now
 		end
 
 		AB.events[event]( ...)
@@ -286,10 +287,11 @@ function AB.events.TOYS_UPDATED(p_item_id, p_new)
 end
 
 
--- Given an item link, this adds the item to the given category
+-- Given an item link, this adds the item to the given category.
+-- Returns true if the item was newly added.
 local function add_item_to_dynamic_category(p_item_link, p_category_name)
 	local _, item_id = AB.ItemLinkDecode(p_item_link)
-	AutoBarSearch:AddItemToDynamicCategory(item_id, p_category_name)
+	return AutoBarSearch:AddItemToDynamicCategory(item_id, p_category_name)
 end
 
 
@@ -310,7 +312,9 @@ function AB.events.QUEST_ACCEPTED(p_arg1, p_arg2)
 		local link = GetQuestLogSpecialItemInfo(quest_idx)
 		--code.log_warning("   ", link)
 		if(link) then
-			add_item_to_dynamic_category(link, "Dynamic.Quest")
+			if (add_item_to_dynamic_category(link, "Dynamic.Quest")) then
+				ABGData.TickScheduler.FullScanItemsFlag = true
+			end
 			AB.ABScheduleUpdate(tick.UpdateItemsID)
 		end
 	end
@@ -319,32 +323,44 @@ function AB.events.QUEST_ACCEPTED(p_arg1, p_arg2)
 end
 
 
-function AB.events.QUEST_LOG_UPDATE()
-	AB.LogEventStart("QUEST_LOG_UPDATE")
-	--code.log_warning("QUEST_LOG_UPDATE")
-	local needs_item_update = false
+do
+	local quest_log_update_pending = false
 
-	--Make sure we're in the world. Should always be the case, but stuff loads in odd orders
-	if(AutoBar.inWorld and AutoBarCategoryList["Dynamic.Quest"]) then
-		local num_entries, _num_quests = AB.GetNumQuestLogEntries()
-		--code.log_warning(num_entries, " ",  _num_quests)
-		for i = 1, num_entries do
-			local link = GetQuestLogSpecialItemInfo(i)
-			if(link) then
-				--code.log_warning("   ", link)
-				add_item_to_dynamic_category(link, "Dynamic.Quest")
-				needs_item_update = true
+	local function flush_quest_log_update()
+		quest_log_update_pending = false
+		AB.LogEventStart("QUEST_LOG_UPDATE")
+		--code.log_warning("QUEST_LOG_UPDATE")
+		local needs_item_update = false
+
+		--Make sure we're in the world. Should always be the case, but stuff loads in odd orders
+		if(AutoBar.inWorld and AutoBarCategoryList["Dynamic.Quest"]) then
+			local num_entries, _num_quests = AB.GetNumQuestLogEntries()
+			--code.log_warning(num_entries, " ",  _num_quests)
+			for i = 1, num_entries do
+				local link = GetQuestLogSpecialItemInfo(i)
+				if(link) then
+					--code.log_warning("   ", link)
+					if (add_item_to_dynamic_category(link, "Dynamic.Quest")) then
+						needs_item_update = true
+					end
+				end
+			end
+
+			if needs_item_update then
+				ABGData.TickScheduler.FullScanItemsFlag = true
+				AB.ABScheduleUpdate(tick.UpdateItemsID)
 			end
 		end
 
-		if needs_item_update then
-			ABGData.TickScheduler.FullScanItemsFlag = true
-			AB.ABScheduleUpdate(tick.UpdateItemsID)
-		end
+		AB.LogEventEnd("QUEST_LOG_UPDATE")
 	end
 
-	AB.LogEventEnd("QUEST_LOG_UPDATE")
-
+	function AB.events.QUEST_LOG_UPDATE()
+		if (AutoBar.inWorld and AutoBarCategoryList["Dynamic.Quest"] and not quest_log_update_pending) then
+			quest_log_update_pending = true
+			C_Timer.After(0.1, flush_quest_log_update)
+		end
+	end
 end
 
 
@@ -593,6 +609,11 @@ function AB.events.PLAYER_REGEN_ENABLED(p_arg1)
 
 	AutoBar.inCombat = nil
 	flush_usable_update()
+
+	if (tick.ScheduledUpdate and tick.ScheduledUpdate ~= tick.UpdateCompleteID and not ABSchedulerActive) then
+		C_Timer.After(ABSchedulerTickLength, AutoBar.ABSchedulerTick)
+		ABSchedulerActive = true
+	end
 
 	AB.LogEventEnd("PLAYER_REGEN_ENABLED", p_arg1)
 end
@@ -1020,6 +1041,11 @@ function AB.ABScheduleUpdate(p_update_id)
 		tick.ScheduledUpdate = p_update_id;
 	end
 
+	-- Pause scheduling while in combat; PLAYER_REGEN_ENABLED will resume the scheduler.
+	if (AutoBar.inCombat or InCombatLockdown()) then
+		return
+	end
+
 	if not ABSchedulerActive then
 		C_Timer.After(ABSchedulerTickLength, AutoBar.ABSchedulerTick)
 		ABSchedulerActive = true
@@ -1037,7 +1063,13 @@ function AutoBar:ABSchedulerTick()
 		return;
 	end
 
-	--If we're in combat, catch it on the next tick so we don't cause a hitch in gameplay
+	-- If we're in combat, pause until PLAYER_REGEN_ENABLED resumes the scheduler.
+	if (AutoBar.inCombat or InCombatLockdown()) then
+		ABSchedulerActive = false
+		return;
+	end
+
+	-- If we're in a pet battle or vehicle, catch it on the next tick so we don't cause a hitch in gameplay
 	if (AutoBar:IsInLockDown()) then
 		C_Timer.After(ABSchedulerTickLengthCombat, AutoBar.ABSchedulerTick)
 		return;
@@ -1238,7 +1270,9 @@ function AB.UpdateButtons()
 	end
 	for button_key, button in pairs(AutoBar.buttonList) do
 		--if (buttonKey == "AutoBarButtonCharge") then print("   AB.UpdateButtons Enabled " .. buttonKey); end;
-		assert(button.buttonDB.enabled, "In list but disabled " .. button_key)
+		if (not button.buttonDB.enabled) then
+			error("In list but disabled " .. tostring(button_key))
+		end
 		button:SetupButton()
 		button:UpdateCooldown()
 		button:UpdateCount()
@@ -1247,7 +1281,9 @@ function AB.UpdateButtons()
 		button:UpdateUsable()
 		enabled_count = enabled_count + 1
 	end
-	AB.LogEventEnd("AB.UpdateButtons", " #buttons " .. tostring(enabled_count) .. "  " .. disabled_count)
+	if (AutoBarDB2.settings.performance or AutoBarDB2.settings.log_memory) then
+		AB.LogEventEnd("AB.UpdateButtons", " #buttons " .. tostring(enabled_count) .. "  " .. disabled_count)
+	end
 
 	return tick.UpdateCompleteID;
 

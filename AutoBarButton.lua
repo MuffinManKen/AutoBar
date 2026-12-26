@@ -486,6 +486,16 @@ local snippetOnAttributeChanged = [[
 	end
 ]]
 
+-- Refresh popup cooldowns, counts, and usability lazily when a popup flyout opens
+local function onPopupShow(popupFrame)
+	local button = popupFrame.parentButton
+	if (button) then
+		button:UpdateCooldown()
+		button:UpdateCount()
+		button:UpdateUsable()
+	end
+end
+
 -- Used to pop up the buttons based on popupHeader FrameRef on the button
 local popupHandler = CreateFrame("Frame", "AutoBarPopupHandler", nil, "SecureHandlerEnterLeaveTemplate")
 
@@ -541,6 +551,10 @@ function AutoBarButton:SetupButton()
 				frame.popupHeader = popupHeader
 				popupHeader.popupButtonList = {}
 				RegisterAutoHide(popupHeader, 0.5)
+
+				local popupShowFrame = frame.popupKeyHandler or popupHeader
+				popupShowFrame.parentButton = self
+				popupShowFrame:HookScript("OnShow", onPopupShow)
 			end
 
 			-- Add needed snippets (only execute once)
@@ -2027,10 +2041,11 @@ function AutoBarButtonTotemBase:UpdateCooldown()
 			CooldownFrame_Set(self.frame.cooldown, 0, 0, 0)
 		end
 
-		local popupHeader = self.frame.popupHeader
-		if (popupHeader) then
-			for _, popupButton in pairs(popupHeader.popupButtonList) do
-				popupButton:UpdateCooldown()
+		if (self:IsPopupVisible()) then
+			for _, popupButton in pairs(self.frame.popupHeader.popupButtonList) do
+				if (popupButton.frame:IsShown()) then
+					popupButton:UpdateCooldown()
+				end
 			end
 		end
 	end
@@ -2548,12 +2563,13 @@ else
 			frame.icon:SetVertexColor(1.0, 1.0, 1.0)
 			frame.hotKey:SetVertexColor(1.0, 1.0, 1.0)
 
-			local popupHeader = self.frame.popupHeader
-			if (popupHeader) then
-				for _, popupButton in pairs(popupHeader.popupButtonList) do
+			if (self:IsPopupVisible()) then
+				for _, popupButton in pairs(self.frame.popupHeader.popupButtonList) do
 					frame = popupButton.frame
-					frame.icon:SetVertexColor(1.0, 1.0, 1.0)
-					frame.hotKey:SetVertexColor(1.0, 1.0, 1.0)
+					if (frame:IsShown()) then
+						frame.icon:SetVertexColor(1.0, 1.0, 1.0)
+						frame.hotKey:SetVertexColor(1.0, 1.0, 1.0)
+					end
 				end
 			end
 		end
@@ -2720,15 +2736,16 @@ if ABGData.are_mounts_spells then
 				frame.hotKey:SetVertexColor(1.0, 1.0, 1.0)
 			end
 
-			local popupHeader = self.frame.popupHeader
-			if (popupHeader) then
-				for _, popupButton in pairs(popupHeader.popupButtonList) do
+			if (self:IsPopupVisible()) then
+				for _, popupButton in pairs(self.frame.popupHeader.popupButtonList) do
 					frame = popupButton.frame
-					if (AutoBar.inCombat) then
-						frame.icon:SetVertexColor(0.4, 0.4, 0.4)
-					else
-						frame.icon:SetVertexColor(1.0, 1.0, 1.0)
-						frame.hotKey:SetVertexColor(1.0, 1.0, 1.0)
+					if (frame:IsShown()) then
+						if (AutoBar.inCombat) then
+							frame.icon:SetVertexColor(0.4, 0.4, 0.4)
+						else
+							frame.icon:SetVertexColor(1.0, 1.0, 1.0)
+							frame.hotKey:SetVertexColor(1.0, 1.0, 1.0)
+						end
 					end
 				end
 			end
