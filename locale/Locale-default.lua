@@ -132,6 +132,7 @@ atl("Consumable.Cooldown.Potion.Rejuvenation.Dreamless Sleep", "Consumable.Coold
 atl("Muffin.Food.Combo", "Muffin.Food.Combo")
 atl("Muffin.Potion.Combo", "Muffin.Potion.Combo")
 atl("Consumable.Buff.Water Breathing", "Consumable.Buff.Water Breathing")
+atl("Consumable.Scroll", "Scrolls")
 
 atl("AutoBarButtonHousing", "Housing Items")
 atl("AutoBarButtonOrderHallResource", "Order Hall Resources")

@@ -911,6 +911,9 @@ function AB.InitializeAllCategories()
 	AutoBarCategoryList["Consumable.Buff.Strength"] = ItemsCategory:new("Consumable.Buff.Strength", "INV_Scroll_02", "Consumable.Buff.Strength")
 	AutoBarCategoryList["Consumable.Buff.Strength"]:SetTargeted(true)
 
+	AutoBarCategoryList["Consumable.Scroll"] = ItemsCategory:new("Consumable.Scroll", "INV_Scroll_01", "Consumable.Scroll")
+	AutoBarCategoryList["Consumable.Scroll"]:SetTargeted(true)
+
 	AutoBarCategoryList["Consumable.Buff.Attack Power"] = ItemsCategory:new("Consumable.Buff.Attack Power", "INV_Misc_MonsterScales_07", "Consumable.Buff.Attack Power")
 	AutoBarCategoryList["Consumable.Buff.Attack Power"]:SetTargeted(true)
 
