@@ -3,8 +3,7 @@ local _ADDON_NAME, AB = ... -- Pulls back the Addon-Local Variables and store th
 
 AB.WHATSNEW_TEXT = "" ..
 [[
- - Updated food datamining
- - I'm not playing WoW, so if things are missing make sure you report them.
+ - Experimental performance improvements. Please report results.
 ]] .. "|n"
 
 
