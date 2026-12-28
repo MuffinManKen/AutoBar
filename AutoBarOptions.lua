@@ -1289,6 +1289,14 @@ function AutoBar:CreateOptionsAce3()
 							width = 1.2,
 							name = L["Log Performance"],
 						},
+						performance_report = {
+							type = "execute",
+							order = 501.5,
+							width = 1.2,
+							name = "Print Performance Report",
+							desc = "Add the time spent on each event since the last report to the Warnings tab of AutoBar's Debug options page, then start over. Needs Log Performance.",
+							func = function() AutoBar:PrintPerformanceReport() end,
+						},
 						log_events = {
 							type = "toggle",
 							order = 502,

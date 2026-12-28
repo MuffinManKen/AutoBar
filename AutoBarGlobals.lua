@@ -475,6 +475,35 @@ function code.add_profile_data(p_name, p_time)
 
 end
 
+AutoBar.performance_report_time = GetTime()
+
+-- Write what has been collected since the last report to the warning log, where it can be copied, then start over.
+-- Collection only happens while the "Log Performance" setting is on.
+-- Note that ABSchedulerTick includes the time of the AB.Update* stage it ran.
+--/run AutoBar:PrintPerformanceReport()
+function AutoBar:PrintPerformanceReport()
+	local now = GetTime()
+	local names = {}
+	for name in pairs(AutoBarGlobalDataObject.profile) do
+		names[#names + 1] = name
+	end
+	table.sort(names, function(a, b)
+		return AutoBarGlobalDataObject.profile[a].total_time > AutoBarGlobalDataObject.profile[b].total_time
+	end)
+
+	code.log_warning(string.format("AutoBar performance, last %.0f seconds:", now - self.performance_report_time))
+	if (#names == 0) then
+		code.log_warning("   Nothing collected. Is \"Log Performance\" turned on?")
+	end
+	for _, name in ipairs(names) do
+		local data = AutoBarGlobalDataObject.profile[name]
+		code.log_warning(string.format("   %s: %d calls, total %.1f ms, avg %.2f, max %.2f", name, data.calls, data.total_time, data.avg_time, data.max_time))
+	end
+
+	wipe(AutoBarGlobalDataObject.profile)
+	self.performance_report_time = now
+end
+
 function code.RegisterForClicks(p_frame)
 	p_frame:RegisterForClicks("AnyUp", "AnyDown")
 end
@@ -550,6 +579,18 @@ end
 
 
 ---@param p_event_name string
+-- Times one part of a larger operation for the performance report, without the event logging.
+-- Pass what ProfileStart returns to ProfileEnd.
+function AB.ProfileStart()
+	return AutoBarDB2.settings.performance and debugprofilestop() or nil
+end
+
+function AB.ProfileEnd(p_name, p_start)
+	if (p_start) then
+		code.add_profile_data(p_name, debugprofilestop() - p_start)
+	end
+end
+
 function AB.LogEventStart(p_event_name)
 	local memory
 
@@ -578,6 +619,7 @@ function AB.LogEventEnd(p_event_name, ...)
 	if (AutoBarDB2.settings.performance) then
 		if (logItems[p_event_name]) then
 			local elapsed = debugprofilestop() - logItems[p_event_name]
+			code.add_profile_data(p_event_name, elapsed)
 			-- if (p_event_name == "SPELLS_CHANGED") then
 			-- 	print(p_event_name, p_arg1, elapsed, "=", debugprofilestop(), " - ", logItems[p_event_name])
 			-- end

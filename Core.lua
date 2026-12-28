@@ -171,6 +171,8 @@ function AutoBar:InitializeZero()
 	AutoBar.frame:RegisterEvent("BAG_UPDATE_DELAYED")
 	AutoBar.frame:RegisterEvent("PLAYER_EQUIPMENT_CHANGED")
 	AutoBar.frame:RegisterUnitEvent("UNIT_SPELLCAST_SUCCEEDED", "player")
+	AutoBar.frame:RegisterEvent("PLAYER_LEVEL_UP")
+	AutoBar.frame:RegisterEvent("UPDATE_MACROS")
 
 	register_event_safe("LEARNED_SPELL_IN_TAB")
     register_event_safe("LEARNED_SPELL_IN_SKILL_LINE")
@@ -258,7 +260,13 @@ do
 	function AB.events.GET_ITEM_INFO_RECEIVED(p_item_id, p_success)
 		AB.LogEventStart("GET_ITEM_INFO_RECEIVED")
 
-		if p_success then
+		if (p_success) then
+			AutoBarSearch:MarkItemDirty(p_item_id)
+		end
+
+		-- This fires for every item any addon or window asks about, so skip the ones no button is searching for
+		local searched_items = AutoBarSearch.space:GetList()
+		if (p_success and (searched_items[p_item_id] or searched_items[code.ToyGUID(p_item_id)])) then
 			--print("GET_ITEM_INFO_RECEIVED", p_item_id, get_item_ticker_active)
 			ticker_delay()
 		end
@@ -277,8 +285,10 @@ function AB.events.TOYS_UPDATED(p_item_id, p_new)
 
 	if AutoBarSearch:RebuildToyFavorites() then
 		AB.ABScheduleUpdate(tick.UpdateCategoriesID)
+	elseif AutoBarSearch:HaveToysChanged() then
+		AB.ABScheduleUpdate(tick.UpdateSpellsID)	-- Refreshes the toy categories
 	else
-		AB.ABScheduleUpdate(tick.UpdateButtonsID)
+		AB.ABScheduleUpdate(tick.UpdateButtonsID)	-- Fires many times at login, mostly without a new toy
 	end
 
 	AB.LogEventEnd("TOYS_UPDATED", p_item_id, p_new)
@@ -286,10 +296,10 @@ function AB.events.TOYS_UPDATED(p_item_id, p_new)
 end
 
 
--- Given an item link, this adds the item to the given category
+-- Given an item link, this adds the item to the given category. Returns true if it wasn't already there.
 local function add_item_to_dynamic_category(p_item_link, p_category_name)
 	local _, item_id = AB.ItemLinkDecode(p_item_link)
-	AutoBarSearch:AddItemToDynamicCategory(item_id, p_category_name)
+	return AutoBarSearch:AddItemToDynamicCategory(item_id, p_category_name)
 end
 
 
@@ -309,8 +319,8 @@ function AB.events.QUEST_ACCEPTED(p_arg1, p_arg2)
 	if(quest_idx) then
 		local link = GetQuestLogSpecialItemInfo(quest_idx)
 		--code.log_warning("   ", link)
-		if(link) then
-			add_item_to_dynamic_category(link, "Dynamic.Quest")
+		if(link and add_item_to_dynamic_category(link, "Dynamic.Quest")) then
+			tick.FullScanItemsFlag = true
 			AB.ABScheduleUpdate(tick.UpdateItemsID)
 		end
 	end
@@ -330,9 +340,8 @@ function AB.events.QUEST_LOG_UPDATE()
 		--code.log_warning(num_entries, " ",  _num_quests)
 		for i = 1, num_entries do
 			local link = GetQuestLogSpecialItemInfo(i)
-			if(link) then
+			if(link and add_item_to_dynamic_category(link, "Dynamic.Quest")) then
 				--code.log_warning("   ", link)
-				add_item_to_dynamic_category(link, "Dynamic.Quest")
 				needs_item_update = true
 			end
 		end
@@ -381,9 +390,10 @@ end
 
 function AB.events.ZONE_CHANGED_NEW_AREA()
 	AB.LogEventStart("ZONE_CHANGED_NEW_AREA")
-	-- Toy usability can change between zones (e.g. Flight Master's Whistle).
-	-- Clear the cache so ScanRegisteredToys re-evaluates usability in the new zone.
+	-- What's usable can change between zones (e.g. Flight Master's Whistle).
+	-- Only the toys need it, but this doesn't happen often, so it's a good time to scan everything in case an event was missed.
 	AB.ResetToyUsableCache()
+	AutoBarSearch:MarkAllDirty()
 	AB.ABScheduleUpdate(tick.UpdateItemsID)
 	AB.LogEventEnd("ZONE_CHANGED_NEW_AREA")
 end
@@ -421,6 +431,7 @@ function AB.events.PLAYER_ENTERING_WORLD()
 	AutoBar.frame:UnregisterEvent("PLAYER_ENTERING_WORLD")
 
 	AutoBarSearch:RebuildToyFavorites()
+	AutoBarSearch:HaveToysChanged()		-- Records the starting state
 
 	register_sticky_frames()
 
@@ -452,9 +463,8 @@ function AB.events.BAG_UPDATE_DELAYED()
 		for _button_name, button in pairs(AutoBar.buttonList) do
 			button:UpdateCount()
 		end
-	else
-		AB.ABScheduleUpdate(tick.UpdateItemsID)
 	end
+	AB.ABScheduleUpdate(tick.UpdateItemsID)	-- In combat, the scheduler holds this until combat ends
 
 	AB.LogEventEnd("BAG_UPDATE_DELAYED")
 
@@ -477,10 +487,12 @@ end
 do
 	local cooldown_update_pending = false
 	local function flush_cooldown_update()
+		AB.LogEventStart("flush_cooldown_update")
 		cooldown_update_pending = false
 		for _button_name, button in pairs(AutoBar.buttonList) do
 			button:UpdateCooldown()
 		end
+		AB.LogEventEnd("flush_cooldown_update")
 	end
 
 	function AB.events.BAG_UPDATE_COOLDOWN(p_arg1)
@@ -506,22 +518,35 @@ end
 
 local usable_update_pending = false
 local function flush_usable_update()
+	AB.LogEventStart("flush_usable_update")
 	usable_update_pending = false
 	for _button_name, button in pairs(AutoBar.buttonList) do
 		button:UpdateUsable()
+		if (not AutoBar.inCombat) then
+			button:UpdateCount()	-- Auras can change the number of times a spell can be cast
+		end
+	end
+
+	-- The client can be slow to load mount data after login, and has no event for it. Keep trying until it's all there.
+	local mount_button = AutoBar.buttonList["AutoBarButtonMount"]
+	if (mount_button and mount_button.is_mount_data_missing) then
+		AB.ABScheduleUpdate(tick.UpdateObjectsID)
+	end
+
+	AB.LogEventEnd("flush_usable_update")
+end
+
+-- These events come in bursts, so do one update per burst
+local function schedule_usable_update()
+	if not usable_update_pending then
+		usable_update_pending = true
+		C_Timer.After(0.05, flush_usable_update)
 	end
 end
 
 function AB.events.ACTIONBAR_UPDATE_USABLE(p_arg1)
 	AB.LogEventStart("ACTIONBAR_UPDATE_USABLE")
-	if (InCombatLockdown()) then
-		if not usable_update_pending then
-			usable_update_pending = true
-			C_Timer.After(0.05, flush_usable_update)
-		end
-	else
-		AB.ABScheduleUpdate(tick.UpdateObjectsID)
-	end
+	schedule_usable_update()
 	AB.LogEventEnd("ACTIONBAR_UPDATE_USABLE", p_arg1)
 end
 
@@ -529,10 +554,7 @@ end
 function AB.events.UPDATE_SHAPESHIFT_FORMS(p_arg1)
 	AB.LogEventStart("UPDATE_SHAPESHIFT_FORMS")
 	if (InCombatLockdown()) then
-		if not usable_update_pending then
-			usable_update_pending = true
-			C_Timer.After(0.05, flush_usable_update)
-		end
+		schedule_usable_update()
 	end
 	AB.ABScheduleUpdate(tick.UpdateSpellsID)
 	AB.LogEventEnd("UPDATE_SHAPESHIFT_FORMS", p_arg1)
@@ -560,11 +582,27 @@ function AB.events.LEARNED_SPELL_IN_TAB(p_arg1)
 	AB.LogEventEnd("LEARNED_SPELL_IN_TAB", p_arg1)
 end
 
+-- Casting uses power, which can change what else is usable. Don't count on ACTIONBAR_UPDATE_USABLE for that,
+-- since some clients rarely send it.
 function AB.events.UNIT_SPELLCAST_SUCCEEDED(p_unit, p_guid, p_spell_id)
 	AB.LogEventStart("UNIT_SPELLCAST_SUCCEEDED")
-	assert(p_unit == "player")
-	AB.ABScheduleUpdate(tick.UpdateSpellsID)
+	schedule_usable_update()
 	AB.LogEventEnd("UNIT_SPELLCAST_SUCCEEDED", p_unit, p_guid, p_spell_id)
+end
+
+
+-- Items are filtered by required level
+function AB.events.PLAYER_LEVEL_UP(p_level)
+	AB.LogEventStart("PLAYER_LEVEL_UP")
+	AB.ABScheduleUpdate(tick.UpdateItemsID)
+	AB.LogEventEnd("PLAYER_LEVEL_UP", p_level)
+end
+
+
+function AB.events.UPDATE_MACROS()
+	AB.LogEventStart("UPDATE_MACROS")
+	AB.ABScheduleUpdate(tick.UpdateSpellsID)
+	AB.LogEventEnd("UPDATE_MACROS")
 end
 
 
@@ -613,7 +651,6 @@ function AB.events.PLAYER_REGEN_DISABLED(p_arg1)
 		AB.LibKeyBound:Deactivate()
 	end
 
-	AB.ABScheduleUpdate(tick.UpdateActiveID)
 	AceCfgDlg:Close("AutoBar")
 
 	AB.LogEventEnd("PLAYER_REGEN_DISABLED", p_arg1)
@@ -629,14 +666,7 @@ end
 
 function AB.events.UNIT_AURA(p_arg1)
 	AB.LogEventStart("UNIT_AURA")
-	if (AutoBar:IsInLockDown()) then
-		if not usable_update_pending then
-			usable_update_pending = true
-			C_Timer.After(0.05, flush_usable_update)
-		end
-	else
-		AB.ABScheduleUpdate(tick.UpdateButtonsID)
-	end
+	schedule_usable_update()
 	AB.LogEventEnd("UNIT_AURA", p_arg1)
 end
 
@@ -663,7 +693,7 @@ function AB.events.UPDATE_BATTLEFIELD_STATUS()
 		end
 		if (AutoBar.inBG ~= bgStatus) then
 			AutoBar.inBG = bgStatus
-			AB.ABScheduleUpdate(tick.UpdateActiveID)
+			AB.ABScheduleUpdate(tick.UpdateItemsID)		-- Affects sorting too
 		end
 	end
 
@@ -781,6 +811,7 @@ end
 function AutoBar:LIBKEYBOUND_DISABLED()
 	self.keyBoundMode = nil
 	self:ColorAutoBar()
+	AB.ABScheduleUpdate(tick.UpdateActiveID)	-- Hide the empty buttons again
 end
 
 function AutoBar:LIBKEYBOUND_MODE_COLOR_CHANGED()
@@ -881,7 +912,7 @@ function AutoBar:MoveButtonsModeOn()
 			bar:MoveButtonsModeOn()
 		end
 	end
-	AB.ABScheduleUpdate(tick.UpdateActiveID)
+	AB.ABScheduleUpdate(tick.UpdateAttributesID)
 end
 
 function AutoBar:MoveButtonsModeOff()
@@ -891,7 +922,7 @@ function AutoBar:MoveButtonsModeOff()
 			bar:MoveButtonsModeOff()
 		end
 	end
-	AB.ABScheduleUpdate(tick.UpdateActiveID)
+	AB.ABScheduleUpdate(tick.UpdateAttributesID)
 end
 
 
@@ -1028,6 +1059,18 @@ function AB.ABScheduleUpdate(p_update_id)
 end
 
 
+-- Each stage returns the next one to run
+local STAGES = {
+	[tick.ResetSearch] = function() return AB.ResetSearch() end,
+	[tick.UpdateCategoriesID] = function() return AB.UpdateCategories() end,
+	[tick.UpdateSpellsID] = function() return AB.UpdateSpells() end,
+	[tick.UpdateObjectsID] = function() return AB.UpdateObjects() end,
+	[tick.UpdateItemsID] = function() return AB.UpdateItems() end,
+	[tick.UpdateAttributesID] = function() return AB.UpdateAttributes() end,
+	[tick.UpdateActiveID] = function() return AB.UpdateActive() end,
+	[tick.UpdateButtonsID] = function() return AB.UpdateButtons() end,
+}
+
 function AutoBar:ABSchedulerTick()
  	--if (tick.ScheduledUpdate ~= tick.UpdateCompleteID) then print("AutoBar:ABSchedulerTick", "ScheduledUpdate:", ABGData.TickScheduler.ScheduledUpdate); end;
 
@@ -1045,29 +1088,12 @@ function AutoBar:ABSchedulerTick()
 
 	AB.LogEventStart("ABSchedulerTick")
 
-	if(tick.ScheduledUpdate == tick.ResetSearch) then
-		tick.ScheduledUpdate = AB.ResetSearch();
-	elseif(tick.ScheduledUpdate == tick.UpdateCategoriesID) then
-		tick.ScheduledUpdate = AB.UpdateCategories();
-	elseif(tick.ScheduledUpdate == tick.UpdateSpellsID) then
-		tick.ScheduledUpdate = AB.UpdateSpells();
-	elseif(tick.ScheduledUpdate == tick.UpdateObjectsID) then
-		tick.ScheduledUpdate = AB.UpdateObjects();
-
-	elseif(tick.ScheduledUpdate == tick.UpdateItemsID) then
-		tick.ScheduledUpdate = AB.UpdateItems();
-
-	elseif(tick.ScheduledUpdate == tick.UpdateAttributesID) then
-		tick.ScheduledUpdate = AB.UpdateAttributes();
-
-	elseif(tick.ScheduledUpdate == tick.UpdateActiveID) then
-		tick.ScheduledUpdate = AB.UpdateActive();
-
-	elseif(tick.ScheduledUpdate == tick.UpdateButtonsID) then
-		tick.ScheduledUpdate = AB.UpdateButtons();
-	else
-		print("AutoBar : Invalid tick ID", tick.ScheduledUpdate)
-		tick.ScheduledUpdate = tick.UpdateCompleteID
+	-- Clear the request before running the stage. If the stage asks for an earlier one, that request has to win.
+	local run_stage = STAGES[tick.ScheduledUpdate]
+	tick.ScheduledUpdate = nil
+	local next_stage = run_stage()
+	if (tick.ScheduledUpdate == nil or next_stage < tick.ScheduledUpdate) then
+		tick.ScheduledUpdate = next_stage
 	end
 
 	if tick.ScheduledUpdate == tick.UpdateCompleteID then
@@ -1100,6 +1126,9 @@ function AB.ResetSearch()
 end
 
 function AB.UpdateAllLinear()
+
+	-- Used at login and when options change, so set up every button again
+	AutoBarButton.setup_generation = AutoBarButton.setup_generation + 1
 
 	AB.UpdateCategories()
 	AB.UpdateSpells()
@@ -1180,8 +1209,8 @@ function AB.UpdateItems()
 	AB.LogEventStart("AB.UpdateItems")
 
 	if(tick.FullScanItemsFlag) then
+		tick.FullScanItemsFlag = false;		-- Cleared first, since the scan can ask for another one
 		AutoBarSearch:Reset();
-		tick.FullScanItemsFlag = false;
 	else
 		AutoBarSearch:UpdateScan()
 	end
@@ -1220,7 +1249,9 @@ function AB.UpdateActive()
 
 end
 
--- Based on the active Bars and their Buttons display them
+local REFRESH_METHODS = { "UpdateCooldown", "UpdateCount", "UpdateHotkeys", "UpdateIcon", "UpdateUsable" }
+
+-- Refresh what can change without the button's contents changing. UpdateAttributes takes care of the contents.
 function AB.UpdateButtons()
 	AB.LogEventStart("AB.UpdateButtons")
 	local disabled_count, enabled_count = 0, 0
@@ -1237,15 +1268,15 @@ function AB.UpdateButtons()
 		disabled_count = disabled_count + 1
 	end
 	for button_key, button in pairs(AutoBar.buttonList) do
-		--if (buttonKey == "AutoBarButtonCharge") then print("   AB.UpdateButtons Enabled " .. buttonKey); end;
 		assert(button.buttonDB.enabled, "In list but disabled " .. button_key)
-		button:SetupButton()
-		button:UpdateCooldown()
-		button:UpdateCount()
-		button:UpdateHotkeys()
-		button:UpdateIcon()
-		button:UpdateUsable()
 		enabled_count = enabled_count + 1
+	end
+	for _, method in ipairs(REFRESH_METHODS) do
+		local start = AB.ProfileStart()
+		for _button_key, button in pairs(AutoBar.buttonList) do
+			button[method](button)
+		end
+		AB.ProfileEnd(method, start)
 	end
 	AB.LogEventEnd("AB.UpdateButtons", " #buttons " .. tostring(enabled_count) .. "  " .. disabled_count)
 

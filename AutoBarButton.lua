@@ -284,6 +284,8 @@ local function UpdateHandlers(frame)
 	end
 
 	buttonData.arrangeOnUse = itemId
+	frame.class.setup_inputs = nil		-- The popup's attributes were copied over what SetupButton did
+	AB.ABScheduleUpdate(ABGData.TickScheduler.UpdateItemsID)	-- Re-sort with this item first
 
 	frame.class:UpdateCount()
 end
@@ -428,6 +430,9 @@ function AutoBarButton:SetupPopups(nItems)
 		local bag, slot, spell, itemId, macroId, type_id, info_data = AutoBarSearch.sorted:GetInfo(buttonKey, popupButtonIndex)
 		self:SetupAttributes(popupButton, bag, slot, spell, macroId, type_id, info_data, itemId, buttonItems[itemId])
 		popupButton:UpdateIcon()
+		if (popupButtonFrame:GetAttribute("type") and not popupButtonFrame.tex) then
+			self.setup_inputs = nil		-- The client hasn't loaded this icon yet, so try again next time
+		end
 	end
 
 	popupHeader:ClearAllPoints()
@@ -489,7 +494,139 @@ local snippetOnAttributeChanged = [[
 -- Used to pop up the buttons based on popupHeader FrameRef on the button
 local popupHandler = CreateFrame("Frame", "AutoBarPopupHandler", nil, "SecureHandlerEnterLeaveTemplate")
 
--- Set the state attributes of the button
+-- Clear the state attributes of the button
+local function ClearButtonAttributes(frame)
+	frame:SetAttribute("target-slot1", nil)
+	frame:SetAttribute("target-slot2", nil)
+	frame:SetAttribute("target-bag1", nil)
+	frame:SetAttribute("target-bag2", nil)
+	frame:SetAttribute("unit2", nil)
+	frame:SetAttribute("type", nil)
+	frame:SetAttribute("type2", nil)
+	frame:SetAttribute("item", nil)
+	frame:SetAttribute("item2", nil)
+	frame:SetAttribute("spell", nil)
+	frame:SetAttribute("spell2", nil)
+	frame:SetAttribute("toy", nil)
+	frame:SetAttribute("macroId", nil)
+	frame:SetAttribute("macro", nil)
+	frame:SetAttribute("macrotext", nil)
+	frame:SetAttribute("macro_action", nil)
+	frame:SetAttribute("macro_icon", nil)
+	frame:SetAttribute("macroName", nil)
+	frame:SetAttribute("macroBody", nil)
+	frame:SetAttribute("macro2", nil)
+	frame:SetAttribute("macrotext2", nil)
+	frame:SetAttribute("itemLink", nil)
+	frame:SetAttribute("AutoBarGUID", nil)
+	frame:SetAttribute("icon", nil)
+	frame:SetAttribute("category", nil)
+	frame:SetAttribute("itemId", nil)
+end
+
+
+-- SetupButton is slow, so each button remembers the inputs it was last set up from, and is only set up again when one
+-- of them changes. Anything SetupButton or SetupAttributes depends on has to be tracked here, except for options:
+-- changing those sets up every button again, through setup_generation.
+AutoBarButton.setup_generation = 0
+
+local inputs, input_count, inputs_changed
+
+local function track(p_value)
+	input_count = input_count + 1
+	if (inputs[input_count] ~= p_value) then
+		inputs[input_count] = p_value
+		inputs_changed = true
+	end
+end
+
+-- Override this if a button's SetupAttributes depends on something else. Called for each of the button's items.
+-- Can return up to two values.
+function AutoBarButton:GetExtraSetupInput(_item_id, _spell)
+	return nil, nil
+end
+
+function AutoBarButton:HasSetupChanged()
+	local button_key = self.buttonDB.buttonKey
+
+	self.setup_inputs = self.setup_inputs or {}
+	inputs, input_count, inputs_changed = self.setup_inputs, 0, false
+
+	track(AutoBarButton.setup_generation)
+	track(self.buttonDB.enabled)
+	track(AutoBar.moveButtonsMode)
+	track(AutoBar.inBG)
+	track(self[# self])
+
+	local sorted_items = AutoBarSearch.sorted:GetList(button_key)
+	local search_items = AutoBarSearch.items:GetList(button_key)
+	local num_items = sorted_items and # sorted_items or 0
+	if (self.buttonDB.noPopup) then
+		num_items = math.min(num_items, 1)
+	end
+	track(num_items)
+
+	for index = 1, num_items do
+		local bag, slot, spell, item_id, macro_id, type_id, info_data = AutoBarSearch.sorted:GetInfo(button_key, index)
+		track(item_id)
+		track(bag)
+		track(slot)
+		track(spell)
+		track(macro_id)
+		track(type_id)
+
+		local extra1, extra2 = self:GetExtraSetupInput(item_id, spell)
+		track(extra1)
+		track(extra2)
+
+		local item_data = search_items and search_items[item_id]
+		local category = item_data and item_data.category
+		local category_info = AutoBarCategoryList[category]
+		track(category)
+		track(category_info and category_info.castSpell)
+		track(category_info and category_info.itemsRightClick and category_info.itemsRightClick[item_id])
+
+		if (bag and slot) then
+			track(AB.GetContainerItemLink(bag, slot))
+		elseif (slot) then
+			track(GetInventoryItemLink("player", slot))
+		elseif (info_data) then
+			track(info_data.icon)
+			track(info_data.macro_text)
+		elseif (macro_id) then
+			local macro_info = AutoBarSearch.registered_macros[macro_id]
+			track(macro_info.macroIndex)
+			track(macro_info.macroText)
+			track(macro_info.macroName)
+			track(macro_info.macro_action)
+			track(macro_info.macro_tooltip)
+			track(macro_info.macro_icon)
+			track(macro_info.macroIndex and select(2, GetMacroInfo(macro_info.macroIndex)))
+		elseif (spell) then
+			local spell_info = AutoBarSearch.GetRegisteredSpellInfo(spell)
+			track(spell_info and spell_info.spell_link)
+			track(code.get_spell_icon_by_name_fast(spell) or C_Spell.GetSpellTexture(spell))
+		end
+	end
+
+	return inputs_changed
+end
+
+-- Set up the button if anything it depends on has changed
+function AutoBarButton:UpdateSetup()
+	local start = AB.ProfileStart()
+	local has_changed = self:HasSetupChanged()
+	AB.ProfileEnd("Setup: look for changes", start)
+
+	if (has_changed) then
+		start = AB.ProfileStart()
+		self:SetupButton()
+		self:UpdateIcon()		-- SetupButton clears the icon of some buttons
+		AB.ProfileEnd("Setup: changed button", start)
+	end
+end
+
+-- Set the state attributes of the button. Slow, so use UpdateSetup unless it's known to be needed.
 function AutoBarButton:SetupButton()
 	local buttonKey = self.buttonDB.buttonKey
 	local frame = self.frame
@@ -584,12 +721,18 @@ function AutoBarButton:SetupButton()
 				SecureHandlerWrapScript(frame, "OnAttributeChanged", frame, snippetOnAttributeChanged)
 			end
 
+			local start = AB.ProfileStart()
 			self:SetupPopups(nItems)
+			AB.ProfileEnd("Setup: popups of a changed button", start)
 		end
 
 	else
 		--if (buttonKey == "AutoBarButtonCharge") then print("Charge has no spell") end;
-		frame:SetAttribute("itemId", nil)
+		-- Leave nothing behind, or IsActive() will still give this empty button a slot on the bar
+		ClearButtonAttributes(frame)
+		self.macroActive = nil
+		self.macroText = nil
+		self.macroTexture = nil
 		frame:Hide()
 		if (popupHeader) then
 			popupHeader:Hide()
@@ -615,36 +758,6 @@ end
 /dump (AutoBar.buttonList["AutoBarButtonHearth"].frame.popupHeader.popupButtonList[2].frame:IsShown())
 /script AutoBar.buttonList["AutoBarButtonHearth"].frame.popupHeader.popupButtonList[2].frame:SetPoint("RIGHT", -260,-80)
 --]]
-
--- Clear the state attributes of the button
-local function ClearButtonAttributes(frame)
-	frame:SetAttribute("target-slot1", nil)
-	frame:SetAttribute("target-slot2", nil)
-	frame:SetAttribute("target-bag1", nil)
-	frame:SetAttribute("target-bag2", nil)
-	frame:SetAttribute("unit2", nil)
-	frame:SetAttribute("type", nil)
-	frame:SetAttribute("type2", nil)
-	frame:SetAttribute("item", nil)
-	frame:SetAttribute("item2", nil)
-	frame:SetAttribute("spell", nil)
-	frame:SetAttribute("spell2", nil)
-	frame:SetAttribute("toy", nil)
-	frame:SetAttribute("macroId", nil)
-	frame:SetAttribute("macro", nil)
-	frame:SetAttribute("macrotext", nil)
-	frame:SetAttribute("macro_action", nil)
-	frame:SetAttribute("macro_icon", nil)
-	frame:SetAttribute("macroName", nil)
-	frame:SetAttribute("macroBody", nil)
-	frame:SetAttribute("macro2", nil)
-	frame:SetAttribute("macrotext2", nil)
-	frame:SetAttribute("itemLink", nil)
-	frame:SetAttribute("AutoBarGUID", nil)
-	frame:SetAttribute("icon", nil)
-	frame:SetAttribute("category", nil)
-	frame:SetAttribute("itemId", nil)
-end
 
 -- These are resolved lazily (see AB.ResolveButtonSpellNames below, called from
 -- AutoBar:InitializeZero) rather than immediately here, since this file loads well before
@@ -1344,6 +1457,11 @@ if (ABGData.is_mainline_wow or ABGData.is_forever_wow) then
 				end
 			end
 		end
+	end
+
+	function AutoBarButtonCrafting:GetExtraSetupInput(_item_id, spell)
+		local spell_id = spell and find_profession_spell(spell)
+		return spell_id, spell_id and C_Spell.GetSpellTexture(spell_id)
 	end
 
 	function AutoBarButtonCrafting:SetupAttributes(button, bag, slot, spell, macroId, p_type_id, p_info_data, itemId, itemData)
@@ -2135,6 +2253,10 @@ function AutoBarButtonTrinket2:SetDragCursor()
 	end
 end
 
+
+function AutoBarButtonTrinket2:GetExtraSetupInput(item_id, _spell)
+	return item_id == self:GetLastUsed()
+end
 
 local equipTrinket2String = "/equipslot " .. TRINKET2_SLOT .. " "
 function AutoBarButtonTrinket2:SetupAttributes(button, bag, slot, spell, macroId, p_type_id, p_info_data, itemId, itemData)

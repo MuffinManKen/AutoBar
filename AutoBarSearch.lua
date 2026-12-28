@@ -24,6 +24,7 @@ AutoBarSearch = {
 	registered_toys = {},
 	---@type table<number, boolean>
 	fave_toy_cache = {},
+	available_toys = {},
 
 	favorite_toys_generation = 0,
 
@@ -35,6 +36,7 @@ AutoBarSearch = {
 	inventory_cache = {},
 
 	bag_cache = {},
+	bag_sizes = {},
 
 	--Flag structure to track dirty state of things
 	dirty = {
@@ -928,6 +930,8 @@ function AutoBarSearch:RegisterSpell(p_spell_name, p_spell_id, p_no_spell_check,
 		AutoBarSearch.registered_spells[p_spell_name] = spellInfo
 	end
 
+	local was_known = (spellInfo.spell_link ~= nil)
+
 	if (p_spell_link) then
 		spellInfo.spell_link = p_spell_link
 	else
@@ -938,6 +942,11 @@ function AutoBarSearch:RegisterSpell(p_spell_name, p_spell_id, p_no_spell_check,
 		spellInfo.spell_id = p_spell_id
 	else
 		spellInfo.spell_id = C_Spell.GetSpellIDForSpellIdentifier(p_spell_name)
+	end
+
+	-- A newly known (or forgotten) spell changes what the categories contain, so the search lists need rebuilding
+	if (was_known ~= (spellInfo.spell_link ~= nil)) then
+		ABGData.TickScheduler.FullScanItemsFlag = true
 	end
 
 	spellInfo.no_spell_check = p_no_spell_check
@@ -1036,7 +1045,8 @@ function AutoBarSearch:RegisterMacro(macroId, macroIndex, macroName, macroText)
 end
 
 
-local function init_dirty_flags()
+-- Make the next scan look at everything
+function AutoBarSearch:MarkAllDirty()
 
 	for i = 0, ABGData.MAX_BAG_SLOTS, 1 do
 		AutoBarSearch.dirty.bags[i] = true
@@ -1058,7 +1068,7 @@ function AutoBarSearch:Initialize()
 
 	AutoBarSearch.current = Current		-- Current items found for each button (Found intersect Items)
 
-	init_dirty_flags()
+	self:MarkAllDirty()
 
 	for bag = 0, ABGData.MAX_BAG_SLOTS, 1 do
 		self.bag_cache[bag] = {}
@@ -1089,29 +1099,27 @@ function AutoBarSearch:Reset()
 
 	AutoBarSearch.items:Populate()
 
-	init_dirty_flags()
+	self:MarkAllDirty()
 	AutoBarSearch:ScanAll()
 	AutoBarSearch.sorted:Update()
 
 --print("AutoBarSearch:Reset End")
 end
 
--- Scan & sort based on current dirty lists
+-- Scan what has changed, then sort. Only Reset can add something new to the search, so that needs FullScanItemsFlag.
 function AutoBarSearch:UpdateScan()
---print("AutoBarSearch:Reset Start")
-	-- ToDo: reimplement the dirty code and remove the below auto-dirtying stuff since it defeats the purpose
-	for i = 0, ABGData.MAX_BAG_SLOTS, 1 do
-		AutoBarSearch.dirty.bags[i] = true
+	-- Without SPELLS_CHANGED, nothing says when spells change
+	if (not AutoBarDB2.settings.handle_spell_changed) then
+		AutoBarSearch.dirty.spells = true
 	end
-
-	AutoBarSearch.dirty.spells = true
-	AutoBarSearch.dirty.macros = true
 
 	AutoBarSearch:ScanAll()
 
+	-- What comes first also depends on things like equipped trinkets and battlegrounds, so always sort everything
+	local start = AB.ProfileStart()
 	AutoBarSearch.sorted:DirtyButtons()
 	AutoBarSearch.sorted:Update()
---print("AutoBarSearch:Reset End")
+	AB.ProfileEnd("Scan: sort", start)
 end
 
 
@@ -1119,6 +1127,42 @@ function AutoBarSearch:MarkBagDirty(p_bag_idx)
 	self.dirty.bags[p_bag_idx] = true
 end
 
+-- Look again at an item or toy the client has just loaded the data for
+function AutoBarSearch:MarkItemDirty(p_item_id)
+	if (self.registered_toys[code.ToyGUID(p_item_id)]) then
+		self:MarkToyBoxDirty()
+	end
+
+	for bag, slots in pairs(self.bag_cache) do
+		for _slot, item_id in pairs(slots) do
+			if (item_id == p_item_id) then
+				self.dirty.bags[bag] = true
+				break
+			end
+		end
+	end
+end
+
+
+-- Returns true if any toy we have a category for was learned, or became usable, since the last call
+function AutoBarSearch:HaveToysChanged()
+	local available_toys = self.available_toys
+	local changed = false
+
+	for _, category_info in pairs(AutoBarCategoryList) do
+		if (category_info.is_toy) then
+			for _, toy_id in ipairs(category_info.all_items) do
+				local is_available = (AB.PlayerHasToy(toy_id) and AB.IsToyUsable(toy_id)) or nil
+				if (available_toys[toy_id] ~= is_available) then
+					available_toys[toy_id] = is_available
+					changed = true
+				end
+			end
+		end
+	end
+
+	return changed
+end
 
 function AutoBarSearch:MarkInventoryDirty()
 	self.dirty.inventory = true
@@ -1129,12 +1173,14 @@ function AutoBarSearch:MarkToyBoxDirty()
 end
 
 
--- Scan all of the bags
+-- Scan the bags that have changed. Always scans a whole bag, since a container can become openable without moving.
 function AutoBarSearch:ScanDirtyBags()
 	for bag = 0, ABGData.MAX_BAG_SLOTS, 1 do
-		if (AutoBarSearch.dirty.bags[bag]) then
+		if (AutoBarSearch.dirty.bags[bag] or AB.GetContainerNumSlots(bag) ~= self.bag_sizes[bag]) then
+			local start = AB.ProfileStart()
 			self:ScanBag(bag)
 			AutoBarSearch.dirty.bags[bag] = nil
+			AB.ProfileEnd("Scan: one bag", start)
 		end
 	end
 end
@@ -1170,6 +1216,8 @@ end
 -- Scan registered Spells
 function AutoBarSearch:ScanRegisteredSpells()
 
+	local start = AB.ProfileStart()
+
 	for name, info in pairs(self.registered_spells) do
 		local can_cast = self:RegisterSpell(name, info.spell_id)
 		if (can_cast) then
@@ -1178,6 +1226,9 @@ function AutoBarSearch:ScanRegisteredSpells()
 			delete_found_item(name, nil, nil, name)
 		end
 	end
+
+	AutoBarSearch.dirty.spells = false
+	AB.ProfileEnd("Scan: spells", start)
 
 end
 
@@ -1201,6 +1252,8 @@ function AutoBarSearch:ScanRegisteredMacros()
 		end
 	end
 
+	AutoBarSearch.dirty.macros = false
+
 end
 
 
@@ -1216,15 +1269,19 @@ end
 -- NOTE: No effort is made to use anything smarter than a linear scan. As long as the list is small, this isn't worth worrying about.
 ---@param p_item_id integer
 ---@param p_category_name string
+---@return boolean added
 function AutoBarSearch:AddItemToDynamicCategory(p_item_id, p_category_name)
 	local category = AutoBarCategoryList[p_category_name]
 
 	if (category) then
 		for _, existing_id in ipairs(category.items) do
-			if (existing_id == p_item_id) then return end
+			if (existing_id == p_item_id) then return false end
 		end
 		category.items[#category.items + 1] = p_item_id
+		return true
 	end
+
+	return false
 end
 
 ---@param p_item_id integer
@@ -1248,8 +1305,7 @@ local function add_found_item(p_item_id, p_bag, p_slot)
 	-- Containers (lockboxes, loot sacks, etc) have no reliable static "openable" signal to mine,
 	-- so Dynamic.Openable is grown live here from whatever the player actually encounters.
 	local itemInfo = C_Container.GetContainerItemInfo(p_bag, p_slot)
-	if (itemInfo and itemInfo.hasLoot) then
-		AutoBarSearch:AddItemToDynamicCategory(p_item_id, "Dynamic.Openable")
+	if (itemInfo and itemInfo.hasLoot and AutoBarSearch:AddItemToDynamicCategory(p_item_id, "Dynamic.Openable")) then
 		ABGData.TickScheduler.FullScanItemsFlag = true
 		AB.ABScheduleUpdate(ABGData.TickScheduler.UpdateItemsID)
 	end
@@ -1287,8 +1343,10 @@ function AutoBarSearch:ScanBag(p_bag)
 	local slotList = self.bag_cache[p_bag]
 	local itemId, oldItemId
 	local nSlots = AB.GetContainerNumSlots(p_bag)
+	local old_size = self.bag_sizes[p_bag] or 0
+	self.bag_sizes[p_bag] = nSlots
 
-	for slot = nSlots + 1, #slotList do
+	for slot = nSlots + 1, old_size do
 		oldItemId = slotList[slot]
 		if (oldItemId) then
 			delete_found_item(oldItemId, p_bag, slot)
@@ -1318,8 +1376,14 @@ end
 function AutoBarSearch:ScanAll()
 	AB.LogEventStart("AutoBarSearch:ScanAll")
 
-	-- Cache player's current level.  Used by CStuff.add_item for filtering
-	AutoBar.player_level = UnitLevel("player")
+	-- Items are filtered by required level, so a new level means looking at all of them again
+	local level = UnitLevel("player")
+	if (level ~= AutoBar.player_level) then
+		AutoBar.player_level = level
+		for bag = 0, ABGData.MAX_BAG_SLOTS, 1 do
+			AutoBarSearch.dirty.bags[bag] = true
+		end
+	end
 
 	self:ScanDirtyBags()
 
@@ -1335,12 +1399,10 @@ function AutoBarSearch:ScanAll()
 
 	if (AutoBarSearch.dirty.spells) then
 		self:ScanRegisteredSpells()
-		AutoBarSearch.dirty.spells = false
 	end
 
 	if (AutoBarSearch.dirty.macros) then
 		self:ScanRegisteredMacros()
-		AutoBarSearch.dirty.macros = false
 	end
 
 	if (AutoBarSearch.dirty.macro_text) then

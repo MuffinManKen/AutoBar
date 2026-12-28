@@ -310,7 +310,7 @@ function Bar:UpdateAttributes()
 
 	-- Create or Refresh the Bar's Buttons
 	for _, button in ipairs(buttonList) do
-		button:SetupButton()
+		button:UpdateSetup()
 	end
 end
 
