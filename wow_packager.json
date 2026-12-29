@@ -3,7 +3,7 @@
 	[
 	{
 		"toc_file" : "AutoBarClassic.toc",
-		"zip_path" : "D:/Projects/Build/AutoBarClassic_%VER%.zip",
+		"zip_path" : "%WOW_BUILD_DIR%/AutoBarClassic_%VER%.zip",
 		"zip_root" : "AutoBarClassic",
 		"ignored_files" : [".gitignore", ".luacheckrc", "autobar.code-workspace", "wow_defs.lua"],
 		"ignored_suffixes" : [".bat", ".txt", ".json", ".md", ".toc", ".py", ".csv"],
@@ -11,7 +11,8 @@
 		"force_dirs" : ["classic", "libs", "locale", "textures", "cata"],
 		"whats_new" : "classic/whats_new.lua",
 		"skip_ftp" : false,
-		"curse_project_id" : 340094
+		"curse_project_id" : 340094,
+		"required_projects" : ["libpt-muffinsets"]
 	}
 
 	],
@@ -19,7 +20,7 @@
 	[
 	{
 		"toc_file" : "AutoBarClassic_Mists.toc",
-		"zip_path" : "D:/Projects/Build/AutoBarClassic_%VER%.zip",
+		"zip_path" : "%WOW_BUILD_DIR%/AutoBarClassic_%VER%.zip",
 		"zip_root" : "AutoBarClassic",
 		"ignored_files" : [".gitignore", ".luacheckrc", "autobar.code-workspace", "wow_defs.lua"],
 		"ignored_suffixes" : [".bat", ".txt", ".json", ".md", ".toc", ".py", ".csv"],
@@ -27,14 +28,15 @@
 		"force_dirs" : ["classic", "libs", "locale", "textures", "mop"],
 		"whats_new" : "mop/whats_new.lua",
 		"skip_ftp" : false,
-		"curse_project_id" : 340094
+		"curse_project_id" : 340094,
+		"required_projects" : ["libpt-muffinsets"]
 	}
 	],
 	"tbc" :
     [
     {
         "toc_file" : "AutoBarClassic_TBC.toc",
-        "zip_path" : "D:/Projects/Build/AutoBarClassic_%VER%.zip",
+        "zip_path" : "%WOW_BUILD_DIR%/AutoBarClassic_%VER%.zip",
         "zip_root" : "AutoBarClassic",
         "ignored_files" : [".gitignore", ".luacheckrc", "autobar.code-workspace", "wow_defs.lua"],
         "ignored_suffixes" : [".bat", ".txt", ".json", ".md", ".toc", ".py", ".csv"],
@@ -42,14 +44,15 @@
         "force_dirs" : ["classic", "libs", "locale", "textures", "bcc"],
         "whats_new" : "bcc/whats_new.lua",
         "skip_ftp" : false,
-        "curse_project_id" : 340094
+        "curse_project_id" : 340094,
+        "required_projects" : ["libpt-muffinsets"]
     }
     ],
 "retail" :
 	[
 	{
 		"toc_file" : "AutoBar.toc",
-		"zip_path" : "D:/Projects/Build/AutoBar_%VER%.zip",
+		"zip_path" : "%WOW_BUILD_DIR%/AutoBar_%VER%.zip",
 		"zip_root" : "AutoBar",
 		"ignored_files" : [".gitignore", ".luacheckrc", "autobar.code-workspace", "wow_defs.lua"],
 		"ignored_suffixes" : [".bat", ".txt", ".json", ".md", ".toc", ".py", ".csv"],
@@ -58,14 +61,15 @@
 		"renames" : {"textures/muffin.tga" : "textures/muffin.tga"},
 		"whats_new" : "retail/whats_new.lua",
 		"skip_ftp" : false,
-		"curse_project_id" : 5121
+		"curse_project_id" : 5121,
+		"required_projects" : ["libpt-muffinsets"]
 	}
 	],
 "camelot" :
 	[
 	{
 		"toc_file" : "AutoBar_camelot.toc",
-		"zip_path" : "D:/Projects/Build/AutoBar_Camelot_%VER%.zip",
+		"zip_path" : "%WOW_BUILD_DIR%/AutoBar_Camelot_%VER%.zip",
 		"zip_root" : "AutoBar",
 		"ignored_files" : [".gitignore", ".luacheckrc", "autobar.code-workspace", "wow_defs.lua"],
 		"ignored_suffixes" : [".bat", ".txt", ".json", ".md", ".toc", ".py", ".csv"],
@@ -74,7 +78,8 @@
 		"renames" : {"textures/muffin.tga" : "textures/muffin.tga"},
 		"whats_new" : "camelot/whats_new.lua",
 		"skip_ftp" : false,
-		"curse_project_id" : 5121
+		"curse_project_id" : 5121,
+		"required_projects" : ["libpt-muffinsets"]
 	}
 	]
 

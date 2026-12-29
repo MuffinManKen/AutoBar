@@ -12,8 +12,9 @@
 ## DefaultState: enabled
 ## X-Category: Action Bars
 ## X-Credits: Diablo for teaching us how to guzzle potions. Saien for first enabling guzzling in WoW.  Sayclub (Korean) | PDI175, lostcup (Chinese traditional and simplified) | Teodred, curexx (German), Cinedelle (French), shiftos (Spanish), StingerSoft (Russian)
-## OptionalDeps: Ace3, Ace2, LibKeyBound-1.0, LibPeriodicTable-3.1, LibStickyFrames-2.0, LibDBIcon-1.0, OmniCC, Masque, MuffinLibPTSets
-## X-Embeds: Ace2, LibKeyBound-1.0,  LibPeriodicTable-3.1, LibStickyFrames-2.0, MuffinLibPTSets
+## RequiredDeps: MuffinLibPTSets
+## OptionalDeps: Ace3, Ace2, LibKeyBound-1.0, LibPeriodicTable-3.1, LibStickyFrames-2.0, LibDBIcon-1.0, OmniCC, Masque
+## X-Embeds: Ace2, LibKeyBound-1.0,  LibPeriodicTable-3.1, LibStickyFrames-2.0
 ## SavedVariables: AutoBarDB, AutoBarDB2
 ## X-Family: [Family]
 ## X-Game: [Game]
@@ -23,19 +24,6 @@ embeds.xml
 
 libs/muffin_ui_toolkit.lua
 libs/muffin_whats_new.lua
-
-bcc/MuffinLibPTSets/LibPT-Muffin.Elixirs.lua
-bcc/MuffinLibPTSets/LibPT-Muffin.Explosives.lua
-bcc/MuffinLibPTSets/LibPT-Muffin.Flasks.lua
-bcc/MuffinLibPTSets/LibPT-Muffin.Food.lua
-bcc/MuffinLibPTSets/LibPT-Muffin.Gear.lua
-bcc/MuffinLibPTSets/LibPT-Muffin.Misc.lua
-bcc/MuffinLibPTSets/LibPT-Muffin.Mounts.lua
-bcc/MuffinLibPTSets/LibPT-Muffin.Poison.lua
-bcc/MuffinLibPTSets/LibPT-Muffin.Potions.lua
-bcc/MuffinLibPTSets/LibPT-Muffin.Skill.Fishing.lua
-bcc/MuffinLibPTSets/LibPT-Muffin.Stones.lua
-
 
 AutoBarGlobals.lua
 
