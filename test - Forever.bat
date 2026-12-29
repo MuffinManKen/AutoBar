@@ -2,7 +2,7 @@
 set SRC="."
 set DST="%WOW_INSTALL_DIR%\_forever_\Interface\Addons\AutoBar"
 
-rmdir %DST%
+rmdir /s /q %DST%
 
 robocopy %SRC% %DST%  /E ^
   /XF ^
@@ -26,7 +26,7 @@ robocopy %SRC% %DST%  /E ^
 	 mop ^
 	 tools
 
-robocopy %SRC% %DST% AutoBar.toc
+robocopy %SRC% %DST% AutoBar_camelot.toc
 pause
 exit
 

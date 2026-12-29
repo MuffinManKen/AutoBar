@@ -2,7 +2,7 @@
 set SRC="."
 set DST="%WOW_INSTALL_DIR%\_retail_\Interface\Addons\AutoBar"
 
-rmdir %DST%
+rmdir /s /q %DST%
 
 robocopy %SRC% %DST%  /E ^
   /XF ^

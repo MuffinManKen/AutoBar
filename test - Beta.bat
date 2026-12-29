@@ -2,6 +2,8 @@
 set SRC="."
 set DST="%WOW_INSTALL_DIR%\_beta_\Interface\Addons\AutoBar"
 
+rmdir /s /q %DST%
+
 robocopy %SRC% %DST%  /E ^
   /XF ^
     *.bat ^
@@ -27,6 +29,8 @@ robocopy %SRC% %DST%  /E ^
 robocopy %SRC% %DST% AutoBar.toc
 
 set DST="%WOW_INSTALL_DIR%\_xptr_\Interface\Addons\AutoBar"
+
+rmdir /s /q %DST%
 
 robocopy %SRC% %DST%  /E ^
   /XF ^
@@ -54,6 +58,8 @@ robocopy %SRC% %DST% AutoBar.toc
 
 set DST="%WOW_INSTALL_DIR%\_ptr_\Interface\Addons\AutoBar"
 
+rmdir /s /q %DST%
+
 robocopy %SRC% %DST%  /E ^
   /XF ^
     *.bat ^
@@ -80,6 +86,8 @@ robocopy %SRC% %DST% AutoBar.toc
 
 
 set DST="%WOW_INSTALL_DIR%\_classic_beta_\Interface\Addons\AutoBar"
+
+rmdir /s /q %DST%
 
 robocopy %SRC% %DST%  /E ^
   /XF ^
