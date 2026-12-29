@@ -168,65 +168,69 @@ popupNaziHandler:SetAttribute("_onattributechanged", [[
 
 
 -- Clone the popup into the anchorButton
+-- This runs for both the press and the release of a click, but the client only uses the item on one of them, usually the
+-- release. Changing the anchor re-sorts the popup, so wait for the release or a different item could be under the mouse by then.
 local snippetOnClick = [[
-	local popupHeader = self:GetFrameRef("popupHeader")
-	local anchorButton = popupHeader:GetFrameRef("anchorButton")
+	if (not down) then
+		local popupHeader = self:GetFrameRef("popupHeader")
+		local anchorButton = popupHeader:GetFrameRef("anchorButton")
 
-	-- Move the attributes that make the button work
-	local itemType = self:GetAttribute("type")
-	local itemType1 = self:GetAttribute("type1")
-	local item_guid = self:GetAttribute("AutoBarGUID")
+		-- Move the attributes that make the button work
+		local itemType = self:GetAttribute("type")
+		local itemType1 = self:GetAttribute("type1")
+		local item_guid = self:GetAttribute("AutoBarGUID")
 
-	if(itemType1) then
-		anchorButton:SetAttribute("type1", self:GetAttribute("type1"))
-		anchorButton:SetAttribute("target-slot1", self:GetAttribute("target-slot1"))
-		anchorButton:SetAttribute("target-bag1", self:GetAttribute("target-bag1"))
-		anchorButton:SetAttribute("item1", self:GetAttribute("item1"))
-		anchorButton:SetAttribute("spell1", self:GetAttribute("spell1"))
+		if(itemType1) then
+			anchorButton:SetAttribute("type1", self:GetAttribute("type1"))
+			anchorButton:SetAttribute("target-slot1", self:GetAttribute("target-slot1"))
+			anchorButton:SetAttribute("target-bag1", self:GetAttribute("target-bag1"))
+			anchorButton:SetAttribute("item1", self:GetAttribute("item1"))
+			anchorButton:SetAttribute("spell1", self:GetAttribute("spell1"))
+		end
+		anchorButton:SetAttribute("type", self:GetAttribute("type"))
+		anchorButton:SetAttribute("unit", self:GetAttribute("unit"))
+		anchorButton:SetAttribute("target-slot", self:GetAttribute("target-slot"))
+		anchorButton:SetAttribute("target-bag", self:GetAttribute("target-bag"))
+		anchorButton:SetAttribute("AutoBarGUID", self:GetAttribute("AutoBarGUID"))
+
+		if (itemType == "toy") then
+			anchorButton:SetAttribute("toy", self:GetAttribute("toy"))
+		elseif (itemType == "item") then
+			anchorButton:SetAttribute("item", self:GetAttribute("item"))
+		elseif (itemType == "spell") then
+			anchorButton:SetAttribute("spell", self:GetAttribute("spell"))
+		elseif (itemType == "macro") then
+			anchorButton:SetAttribute("macro", self:GetAttribute("macro"))
+			anchorButton:SetAttribute("macrotext", self:GetAttribute("macrotext"))
+			anchorButton:SetAttribute("macroName", self:GetAttribute("macroName"))
+			anchorButton:SetAttribute("macroBody", self:GetAttribute("macroBody"))
+		end
+
+
+		-- Move the right click attributes
+		itemType = self:GetAttribute("type2")
+		anchorButton:SetAttribute("type2", self:GetAttribute("type2"))
+		anchorButton:SetAttribute("target-slot2", self:GetAttribute("target-slot2"))
+		anchorButton:SetAttribute("target-bag2", self:GetAttribute("target-bag2"))
+		anchorButton:SetAttribute("unit2", self:GetAttribute("unit2"))
+		if (itemType == "item") then
+			anchorButton:SetAttribute("item2", self:GetAttribute("item2"))
+		elseif (itemType == "spell") then
+			anchorButton:SetAttribute("spell2", self:GetAttribute("spell2"))
+		elseif (itemType == "macro") then
+			anchorButton:SetAttribute("macro2", self:GetAttribute("macro2"))
+			anchorButton:SetAttribute("macrotext2", self:GetAttribute("macrotext2"))
+		end
+
+		-- Tooltip and Icon support
+		anchorButton:SetAttribute("category", self:GetAttribute("category"))
+		anchorButton:SetAttribute("itemId", self:GetAttribute("itemId"))
+		anchorButton:SetAttribute("icon", self:GetAttribute("icon"))
+		anchorButton:SetAttribute("itemLink", self:GetAttribute("itemLink"))
+
+		-- Arrange on Use source popup button
+		anchorButton:SetAttribute("sourceButton", self)
 	end
-	anchorButton:SetAttribute("type", self:GetAttribute("type"))
-	anchorButton:SetAttribute("unit", self:GetAttribute("unit"))
-	anchorButton:SetAttribute("target-slot", self:GetAttribute("target-slot"))
-	anchorButton:SetAttribute("target-bag", self:GetAttribute("target-bag"))
-	anchorButton:SetAttribute("AutoBarGUID", self:GetAttribute("AutoBarGUID"))
-
-	if (itemType == "toy") then
-		anchorButton:SetAttribute("toy", self:GetAttribute("toy"))
-	elseif (itemType == "item") then
-		anchorButton:SetAttribute("item", self:GetAttribute("item"))
-	elseif (itemType == "spell") then
-		anchorButton:SetAttribute("spell", self:GetAttribute("spell"))
-	elseif (itemType == "macro") then
-		anchorButton:SetAttribute("macro", self:GetAttribute("macro"))
-		anchorButton:SetAttribute("macrotext", self:GetAttribute("macrotext"))
-		anchorButton:SetAttribute("macroName", self:GetAttribute("macroName"))
-		anchorButton:SetAttribute("macroBody", self:GetAttribute("macroBody"))
-	end
-
-
-	-- Move the right click attributes
-	itemType = self:GetAttribute("type2")
-	anchorButton:SetAttribute("type2", self:GetAttribute("type2"))
-	anchorButton:SetAttribute("target-slot2", self:GetAttribute("target-slot2"))
-	anchorButton:SetAttribute("target-bag2", self:GetAttribute("target-bag2"))
-	anchorButton:SetAttribute("unit2", self:GetAttribute("unit2"))
-	if (itemType == "item") then
-		anchorButton:SetAttribute("item2", self:GetAttribute("item2"))
-	elseif (itemType == "spell") then
-		anchorButton:SetAttribute("spell2", self:GetAttribute("spell2"))
-	elseif (itemType == "macro") then
-		anchorButton:SetAttribute("macro2", self:GetAttribute("macro2"))
-		anchorButton:SetAttribute("macrotext2", self:GetAttribute("macrotext2"))
-	end
-
-	-- Tooltip and Icon support
-	anchorButton:SetAttribute("category", self:GetAttribute("category"))
-	anchorButton:SetAttribute("itemId", self:GetAttribute("itemId"))
-	anchorButton:SetAttribute("icon", self:GetAttribute("icon"))
-	anchorButton:SetAttribute("itemLink", self:GetAttribute("itemLink"))
-
-	-- Arrange on Use source popup button
-	anchorButton:SetAttribute("sourceButton", self)
 
 	-- If Ctrl is held, set as default without using the item/spell
 	if IsControlKeyDown() then
@@ -263,15 +267,11 @@ local function UpdateHandlers(frame)
 	if(item_guid) then
 		itemId = item_guid
 	elseif (itemType) then
-		if (itemType == "item") then
+		if (itemType == "item" or itemType == "spell" or itemType == "macro") then
+			-- "itemId" always holds the original sorted key needed for SwapToFront. Don't use "spell", since
+			-- per-button SetupAttributes overrides may replace it with a numeric ID (e.g. AutoBarButtonCrafting),
+			-- or "macroId", since clicking a popup doesn't copy it to this button.
 			itemId = frame:GetAttribute("itemId")
-		elseif (itemType == "spell") then
-			-- Use "itemId" not "spell": per-button SetupAttributes overrides may replace the
-			-- spell attribute with a numeric ID (e.g. AutoBarButtonCrafting), but "itemId"
-			-- always holds the original sorted key (spell name) needed for SwapToFront.
-			itemId = frame:GetAttribute("itemId")
-		elseif (itemType == "macro") then
-			itemId = frame:GetAttribute("macroId")
 		else
 			print("AutoBar UpdateHandlers can't handle:", itemType);
 		end
