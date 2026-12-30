@@ -3,7 +3,9 @@ local _ADDON_NAME, AB = ... -- Pulls back the Addon-Local Variables and store th
 
 AB.WHATSNEW_TEXT = "" ..
 [[
- - Experimental performance improvements. Please report results.
+ - Fixed a popup bug
+ - AutoBar now requires the MuffinLibPTSets addon
+ - TOC Bump
 ]] .. "|n"
 
 
