@@ -182,6 +182,7 @@ local CLASS_BUTTON_MAP = {
 		{button_name = "AutoBarButtonInterrupt", },
 		{button_name = "AutoBarButtonER", },
 		{button_name = "AutoBarButtonClassBuff", },
+		{button_name = "AutoBarButtonDecipher", project_ids = code.make_set{PROJECT.FOREVER}},
 	},
 	MONK =
 	{

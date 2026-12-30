@@ -186,6 +186,8 @@ local snippetOnClick = [[
 			anchorButton:SetAttribute("target-bag1", self:GetAttribute("target-bag1"))
 			anchorButton:SetAttribute("item1", self:GetAttribute("item1"))
 			anchorButton:SetAttribute("spell1", self:GetAttribute("spell1"))
+		else
+			anchorButton:SetAttribute("type1", nil)
 		end
 		anchorButton:SetAttribute("type", self:GetAttribute("type"))
 		anchorButton:SetAttribute("unit", self:GetAttribute("unit"))
@@ -502,10 +504,12 @@ local function ClearButtonAttributes(frame)
 	frame:SetAttribute("target-bag2", nil)
 	frame:SetAttribute("unit2", nil)
 	frame:SetAttribute("type", nil)
+	frame:SetAttribute("type1", nil)
 	frame:SetAttribute("type2", nil)
 	frame:SetAttribute("item", nil)
 	frame:SetAttribute("item2", nil)
 	frame:SetAttribute("spell", nil)
+	frame:SetAttribute("spell1", nil)
 	frame:SetAttribute("spell2", nil)
 	frame:SetAttribute("toy", nil)
 	frame:SetAttribute("macroId", nil)
@@ -765,12 +769,16 @@ end
 local SPELL_FEED_PET
 local SPELL_PICK_LOCK
 local SPELL_MILL_HERB
+local SPELL_COMPREHEND_SCROLL
 
 function AB.ResolveButtonSpellNames()
 	SPELL_FEED_PET = code.get_spell_name_by_name("Feed Pet")
 	SPELL_PICK_LOCK = code.get_spell_name_by_name("Pick Lock")
 	if(ABGData.is_mainline_wow) then
 		SPELL_MILL_HERB = code.get_spell_name_by_name("Milling")
+	end
+	if(ABGData.is_forever_wow) then
+		SPELL_COMPREHEND_SCROLL = code.get_spell_name_by_name("Comprehend Scroll")
 	end
 end
 
@@ -835,6 +843,16 @@ function AutoBarButton:SetupAttributes(button, bag, slot, spell, macroId, p_type
 				frame:SetAttribute("spell2", SPELL_PICK_LOCK)
 				frame:SetAttribute("target-bag2", bag)
 				frame:SetAttribute("target-slot2", slot)
+		elseif (targeted == "Decipher") then
+			-- Using the scroll itself does nothing, so both buttons decipher it
+			if (AutoBar.CLASS == "MAGE" and SPELL_COMPREHEND_SCROLL and bag and slot) then
+				for _, mouse_button in ipairs({"1", "2"}) do
+					frame:SetAttribute("type" .. mouse_button, "spell")
+					frame:SetAttribute("spell" .. mouse_button, SPELL_COMPREHEND_SCROLL)
+					frame:SetAttribute("target-bag" .. mouse_button, bag)
+					frame:SetAttribute("target-slot" .. mouse_button, slot)
+				end
+			end
 		elseif (targeted == "Milling") then
 				frame:SetAttribute("type1", "spell")
 				frame:SetAttribute("spell1", SPELL_MILL_HERB)
@@ -1269,6 +1287,11 @@ AutoBar.Class["AutoBarButtonBuff"] = AutoBarButtonBuff
 function AutoBarButtonBuff:init(parentBar, buttonDB)
 	AutoBarButtonBuff.super.init(self, parentBar, buttonDB)
 
+	-- First, so that ordinary buff items keep the main button
+	if (AutoBar.CLASS == "MAGE" and ABGData.is_forever_wow) then
+		self:AddCategory("Muffin.Misc.MageScroll.General")
+	end
+
 	self:AddCategory("Consumable.Buff.Chest")
 	self:AddCategory("Consumable.Buff.Shield")
 	self:AddCategory("Consumable.Buff.Other.Self")
@@ -1307,6 +1330,11 @@ AutoBar.Class["AutoBarButtonBuffWeapon"] = AutoBarButtonBuffWeapon
 
 function AutoBarButtonBuffWeapon:init(parentBar, buttonDB)
 	AutoBarButtonBuffWeapon.super.init(self, parentBar, buttonDB)
+
+	-- First, so that ordinary weapon buffs keep the main button
+	if (AutoBar.CLASS == "MAGE" and ABGData.is_forever_wow) then
+		self:AddCategory("Muffin.Misc.MageScroll.Weapon")
+	end
 
 	self:AddCategory("Consumable.Weapon Buff")
 	self:AddCategory("Spell.Buff.Weapon")
@@ -1905,6 +1933,20 @@ function AutoBarButtonPickLock:init(parentBar, buttonDB)
 	self:AddCategory("Misc.Lockboxes")
 	if (AutoBarCategoryList["Spell.Rogue.Pick Lock"]) then
 		self:AddCategory("Spell.Rogue.Pick Lock")
+	end
+end
+
+
+if (ABGData.is_forever_wow) then
+	local AutoBarButtonDecipher = Class(AutoBarButton)
+	AutoBar.Class["AutoBarButtonDecipher"] = AutoBarButtonDecipher
+
+	function AutoBarButtonDecipher:init(parentBar, buttonDB)
+		AutoBarButtonDecipher.super.init(self, parentBar, buttonDB)
+
+		-- The last category gets the main button, so the spell only shows there when there are no scrolls
+		self:AddCategory("Spell.Mage.Comprehend Scroll")
+		self:AddCategory("Muffin.Misc.Decipherable")
 	end
 end
 

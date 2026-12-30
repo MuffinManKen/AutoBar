@@ -33,6 +33,14 @@ function AB.InitializeCategories()
 
 	AutoBarCategoryList["Muffin.Misc.Hearth"] = ItemsCategory:new("Muffin.Misc.Hearth", "INV_Misc_Rune_01", "Muffin.Misc.Hearth")
 
+	-- Untranslated Mage scrolls. They have no use effect of their own: Comprehend Scroll is cast on them.
+	AutoBarCategoryList["Muffin.Misc.Decipherable"] = ItemsCategory:new("Muffin.Misc.Decipherable", "INV_Scroll_03", "Muffin.Misc.Decipherable")
+	AutoBarCategoryList["Muffin.Misc.Decipherable"]:SetTargeted("Decipher")
+
+	AutoBarCategoryList["Muffin.Misc.MageScroll.General"] = ItemsCategory:new("Muffin.Misc.MageScroll.General", "INV_Scroll_03", "Muffin.Misc.MageScroll.General")
+	AutoBarCategoryList["Muffin.Misc.MageScroll.Weapon"] = ItemsCategory:new("Muffin.Misc.MageScroll.Weapon", "INV_Scroll_03", "Muffin.Misc.MageScroll.Weapon")
+	AutoBarCategoryList["Muffin.Misc.MageScroll.Weapon"]:SetTargeted("WEAPON")
+
 	AutoBarCategoryList["Muffin.Stones.Soulstone"] = ItemsCategory:new("Muffin.Stones.Soulstone", "INV_Misc_Food_95_Grainbread", "Muffin.Stones.Soulstone")
 	AutoBarCategoryList["Muffin.Stones.Soulstone"]:SetTargeted(true)
 	AutoBarCategoryList["Muffin.Stones.Firestone"] = ItemsCategory:new("Muffin.Stones.Firestone", "INV_Misc_Food_95_Grainbread", "Muffin.Stones.Firestone")
@@ -76,6 +84,10 @@ function AB.InitializeCategories()
 		"MAGE", code.get_spell_name_by_name("Conjure Mana Citrine"),
 	})
 
+
+	AutoBarCategoryList["Spell.Mage.Comprehend Scroll"] = SpellsCategory:new("Spell.Mage.Comprehend Scroll", spellIconList["Comprehend Scroll"], {
+		"MAGE", code.get_spell_name_by_name("Comprehend Scroll"),
+	})
 
 	AutoBarCategoryList["Spell.Mage.Conjure Food"] = SpellsCategory:new( "Spell.Mage.Conjure Food", spellIconList["Conjure Refreshment"], {
 		"MAGE", code.get_spell_name_by_name("Conjure Food"),

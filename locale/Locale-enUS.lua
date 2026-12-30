@@ -216,6 +216,7 @@ if (GetLocale() == "enUS") then
 		["AutoBarButtonHeal"] = "Heal",
 		["AutoBarButtonHearth"] = "Hearth",
 		["AutoBarButtonPickLock"] = "Pick Lock",
+		["AutoBarButtonDecipher"] = "Decipher Scrolls",
 		["AutoBarButtonMount"] = "Mount",
 		["AutoBarButtonPets"] = "Pets",
 		["AutoBarButtonQuest"] = "Quest",

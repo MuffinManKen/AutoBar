@@ -94,6 +94,8 @@ code.cache_spell_data(13033, "Ice Barrier");
 code.cache_spell_data(1459, "Arcane Intellect");
 code.cache_spell_data(23028, "Arcane Brilliance");
 
+code.cache_spell_data(1296017, "Comprehend Scroll");
+
 code.cache_spell_data(5504, "Conjure Water");
 code.cache_spell_data(587, "Conjure Food");
 

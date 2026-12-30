@@ -47,6 +47,7 @@
 	<Binding name="AutoBarButtonBoomkinTree_X"				category="AutoBar "/>
 	<Binding name="AutoBarButtonFoodPet_X"						category="AutoBar " header="AutoBarClassBarHunter"/>
 	<Binding name="AutoBarButtonTrap_X"							category="AutoBar "/>
+	<Binding name="AutoBarButtonDecipher_X"					category="AutoBar " header="AutoBarClassBarMage"/>
 	<Binding name="AutoBarButtonPickLock_X"					category="AutoBar " header="AutoBarClassBarRogue"/>
 	<Binding name="AutoBarButtonTotemAir_X"					category="AutoBar " header="AutoBarClassBarShaman"/>
 	<Binding name="AutoBarButtonTotemEarth_X"					category="AutoBar "/>

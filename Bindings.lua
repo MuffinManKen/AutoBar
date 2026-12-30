@@ -70,6 +70,7 @@
 	BINDING_NAME_AutoBarButtonTrap_X = L["AutoBarButtonTrap"]
 
 	BINDING_HEADER_AutoBarClassBarMage = L["AutoBarClassBarMage"]
+	BINDING_NAME_AutoBarButtonDecipher_X = L["AutoBarButtonDecipher"]
 
 	BINDING_HEADER_AutoBarClassBarPaladin = L["AutoBarClassBarPaladin"]
 

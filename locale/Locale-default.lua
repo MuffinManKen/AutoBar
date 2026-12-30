@@ -28,6 +28,7 @@ end
 
 atl("Delete", KEY_DELETE)
 atl("Key Bindings", KEY_BINDINGS)
+atl("AutoBarButtonDecipher", "Decipher Scrolls")
 
 
 L["AutoBarClassBarDeathKnight"] = get_class_name(6)
@@ -202,6 +203,9 @@ local quick_sets =
 	"Muffin.Food.Feast",
 	"Muffin.Garrison",
 	"Muffin.Misc.Openable",
+	"Muffin.Misc.Decipherable",
+	"Muffin.Misc.MageScroll.General",
+	"Muffin.Misc.MageScroll.Weapon",
 	"Muffin.Order Hall.Ancient Mana",
 	"Muffin.Order Hall.Artifact Power",
 	"Muffin.Order Hall.Buff",
@@ -223,6 +227,7 @@ local quick_sets =
 	"Spell.Charge",
 	"Spell.ER",
 	"Spell.Interrupt",
+	"Spell.Mage.Comprehend Scroll",
 	"Spell.Mage.Conjure Food",
 	"Spell.Mage.Conjure Water",
 	"Spell.Pet Battle",
