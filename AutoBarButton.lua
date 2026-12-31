@@ -1616,23 +1616,34 @@ function AutoBarButtonDebuff:init(parentBar, buttonDB)
 end
 
 
-local AutoBarButtonElixirBattle = Class(AutoBarButton)
-AutoBar.Class["AutoBarButtonElixirBattle"] = AutoBarButtonElixirBattle
+if (ABGData.is_forever_wow) then	-- Elixirs aren't split into Battle and Guardian there
+	local AutoBarButtonElixir = Class(AutoBarButton)
+	AutoBar.Class["AutoBarButtonElixir"] = AutoBarButtonElixir
 
-function AutoBarButtonElixirBattle:init(parentBar, buttonDB)
-	AutoBarButtonElixirBattle.super.init(self, parentBar, buttonDB)
+	function AutoBarButtonElixir:init(parentBar, buttonDB)
+		AutoBarButtonElixir.super.init(self, parentBar, buttonDB)
 
-	self:AddCategory("Muffin.Elixir.Battle")
-end
+		self:AddCategory("Muffin.Elixir")
+	end
+else
+	local AutoBarButtonElixirBattle = Class(AutoBarButton)
+	AutoBar.Class["AutoBarButtonElixirBattle"] = AutoBarButtonElixirBattle
+
+	function AutoBarButtonElixirBattle:init(parentBar, buttonDB)
+		AutoBarButtonElixirBattle.super.init(self, parentBar, buttonDB)
+
+		self:AddCategory("Muffin.Elixir.Battle")
+	end
 
 
-local AutoBarButtonElixirGuardian = Class(AutoBarButton)
-AutoBar.Class["AutoBarButtonElixirGuardian"] = AutoBarButtonElixirGuardian
+	local AutoBarButtonElixirGuardian = Class(AutoBarButton)
+	AutoBar.Class["AutoBarButtonElixirGuardian"] = AutoBarButtonElixirGuardian
 
-function AutoBarButtonElixirGuardian:init(parentBar, buttonDB)
-	AutoBarButtonElixirGuardian.super.init(self, parentBar, buttonDB)
+	function AutoBarButtonElixirGuardian:init(parentBar, buttonDB)
+		AutoBarButtonElixirGuardian.super.init(self, parentBar, buttonDB)
 
-	self:AddCategory("Muffin.Elixir.Guardian")
+		self:AddCategory("Muffin.Elixir.Guardian")
+	end
 end
 
 

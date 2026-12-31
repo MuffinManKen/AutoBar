@@ -202,6 +202,7 @@ if (GetLocale() == "enUS") then
 		["AutoBarButtonCooldownStoneRejuvenation"] = "Stone Cooldown: Rejuvenation",
 		["AutoBarButtonCrafting"] = "Crafting",
 		["AutoBarButtonDebuff"] = "Debuff",
+		["AutoBarButtonElixir"] = "Elixirs",
 		["AutoBarButtonElixirBattle"] = "Battle Elixir",
 		["AutoBarButtonElixirGuardian"] = "Guardian Elixir",
 		["AutoBarButtonElixirBoth"] = "Flask",

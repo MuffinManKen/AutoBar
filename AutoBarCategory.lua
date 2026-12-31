@@ -942,9 +942,13 @@ function AB.InitializeAllCategories()
 
 	AutoBarCategoryList["Muffin.Flask"] = ItemsCategory:new("Muffin.Flask", "INV_Potion_118", "Muffin.Flask")
 
-	AutoBarCategoryList["Muffin.Elixir.Guardian"] = ItemsCategory:new("Muffin.Elixir.Guardian", "INV_Potion_118", "Muffin.Elixir.Guardian")
+	if (ABGData.is_forever_wow) then
+		AutoBarCategoryList["Muffin.Elixir"] = ItemsCategory:new("Muffin.Elixir", "INV_Potion_118", "Muffin.Elixir")
+	else
+		AutoBarCategoryList["Muffin.Elixir.Guardian"] = ItemsCategory:new("Muffin.Elixir.Guardian", "INV_Potion_118", "Muffin.Elixir.Guardian")
 
-	AutoBarCategoryList["Muffin.Elixir.Battle"] = ItemsCategory:new("Muffin.Elixir.Battle", "INV_Potion_118", "Muffin.Elixir.Battle")
+		AutoBarCategoryList["Muffin.Elixir.Battle"] = ItemsCategory:new("Muffin.Elixir.Battle", "INV_Potion_118", "Muffin.Elixir.Battle")
+	end
 
 	AutoBarCategoryList["Muffin.Potion.Buff"] = ItemsCategory:new("Muffin.Potion.Buff", "INV_Potion_118", "Muffin.Potion.Buff")
 
