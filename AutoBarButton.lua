@@ -1683,11 +1683,15 @@ AutoBar.Class["AutoBarButtonFishing"] = AutoBarButtonFishing
 function AutoBarButtonFishing:init(parentBar, buttonDB)
 	AutoBarButtonFishing.super.init(self, parentBar, buttonDB)
 
-	self:AddCategory("Muffin.Skill.Fishing.Bait")
+	if (not ABGData.is_forever_wow) then
+		self:AddCategory("Muffin.Skill.Fishing.Bait")
+	end
 	self:AddCategory("Muffin.Skill.Fishing.Lure")
 	self:AddCategory("Muffin.Skill.Fishing.Misc")
 	self:AddCategory("Muffin.Skill.Fishing.Pole")
-	self:AddCategory("Muffin.Skill.Fishing.Rare Fish")
+	if (not ABGData.is_forever_wow) then
+		self:AddCategory("Muffin.Skill.Fishing.Rare Fish")
+	end
 	if (ABGData.is_mainline_wow) then
 		AutoBarCategoryList["Muffin.Toys.Fishing"].only_favourites = false
 

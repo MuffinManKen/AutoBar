@@ -644,13 +644,20 @@ function AB.InitializeAllCategories()
 
 	AutoBarCategoryList["Tradeskill.Tool.Fishing.Tool"] = ItemsCategory:new( "Tradeskill.Tool.Fishing.Tool", "INV_Fishingpole_01", "Tradeskill.Tool.Fishing.Tool")
 
-	AutoBarCategoryList["Muffin.Skill.Fishing.Bait"] = ItemsCategory:new( "Muffin.Skill.Fishing.Bait", "INV_Misc_Food_26", "Muffin.Skill.Fishing.Bait")
-	AutoBarCategoryList["Muffin.Skill.Fishing.Bait"]:SetTargeted("WEAPON")
+	if (not ABGData.is_forever_wow) then	-- Forever has no bait
+		AutoBarCategoryList["Muffin.Skill.Fishing.Bait"] = ItemsCategory:new( "Muffin.Skill.Fishing.Bait", "INV_Misc_Food_26", "Muffin.Skill.Fishing.Bait")
+		AutoBarCategoryList["Muffin.Skill.Fishing.Bait"]:SetTargeted("WEAPON")
+	end
 	AutoBarCategoryList["Muffin.Skill.Fishing.Lure"] = ItemsCategory:new( "Muffin.Skill.Fishing.Lure", "INV_Misc_Food_26", "Muffin.Skill.Fishing.Lure")
 	AutoBarCategoryList["Muffin.Skill.Fishing.Lure"]:SetTargeted("WEAPON")
 	AutoBarCategoryList["Muffin.Skill.Fishing.Misc"] = ItemsCategory:new( "Muffin.Skill.Fishing.Misc", "INV_Misc_Food_26", "Muffin.Skill.Fishing.Misc")
+	if (ABGData.is_forever_wow) then	-- The fishing line goes on the equipped pole. Items that don't need a target ignore this
+		AutoBarCategoryList["Muffin.Skill.Fishing.Misc"]:SetTargeted("WEAPON")
+	end
 	AutoBarCategoryList["Muffin.Skill.Fishing.Pole"] = ItemsCategory:new( "Muffin.Skill.Fishing.Pole", "INV_Fishingpole_01", "Muffin.Skill.Fishing.Pole")
-	AutoBarCategoryList["Muffin.Skill.Fishing.Rare Fish"] = ItemsCategory:new( "Muffin.Skill.Fishing.Rare Fish", "INV_Misc_Food_26", "Muffin.Skill.Fishing.Rare Fish")
+	if (not ABGData.is_forever_wow) then	-- They're from Legion
+		AutoBarCategoryList["Muffin.Skill.Fishing.Rare Fish"] = ItemsCategory:new( "Muffin.Skill.Fishing.Rare Fish", "INV_Misc_Food_26", "Muffin.Skill.Fishing.Rare Fish")
+	end
 
 
 	AutoBarCategoryList["Consumable.Cooldown.Stone.Mana.Other"] = ItemsCategory:new( "Consumable.Cooldown.Stone.Mana.Other", "Spell_Shadow_SealOfKings", "Consumable.Cooldown.Stone.Mana.Other")

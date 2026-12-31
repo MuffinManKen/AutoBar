@@ -600,6 +600,27 @@ local function merge_elixir_buttons()
 	AutoBar.Class.Button:RenameCategory("Muffin.Elixir.Guardian", "Muffin.Elixir")
 end
 
+-- Take a category that no longer exists off every button where the player picked the categories
+local function remove_category(p_category_key)
+	local function remove(p_button_list)
+		for _, button_db in pairs(p_button_list) do
+			for i = # button_db, 1, -1 do
+				if (button_db[i] == p_category_key) then
+					table.remove(button_db, i)
+				end
+			end
+		end
+	end
+
+	remove(AutoBarDB2.account.buttonList)
+	for _, class_db in pairs(AutoBarDB2.classes) do
+		remove(class_db.buttonList)
+	end
+	for _, char_db in pairs(AutoBarDB2.chars) do
+		remove(char_db.buttonList)
+	end
+end
+
 
 function AutoBar:InitializeDefaults()
 
@@ -611,6 +632,8 @@ function AutoBar:InitializeDefaults()
 
 	if (ABGData.is_forever_wow) then
 		merge_elixir_buttons()
+		remove_category("Muffin.Skill.Fishing.Bait")
+		remove_category("Muffin.Skill.Fishing.Rare Fish")
 	end
 
 	AutoBarDB2.stupidlog = ""
