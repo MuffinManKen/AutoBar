@@ -178,6 +178,11 @@ function AutoBar:InitializeZero()
     register_event_safe("LEARNED_SPELL_IN_SKILL_LINE")
     register_event_safe("COMPANION_LEARNED")
     register_event_safe("NEW_MOUNT_ADDED")
+	if (ABGData.are_mounts_spells) then
+		register_event_safe("MOUNT_JOURNAL_SEARCH_UPDATED")
+		register_event_safe("MOUNT_JOURNAL_USABILITY_CHANGED")
+		hooksecurefunc(C_MountJournal, "SetIsFavorite", AB.events.MOUNT_JOURNAL_SEARCH_UPDATED)
+	end
     register_event_safe("QUEST_LOG_UPDATE")
     register_event_safe("TOYS_UPDATED")
 
@@ -372,6 +377,28 @@ function AB.events.COMPANION_LEARNED()
 end
 
 AB.events.NEW_MOUNT_ADDED = AB.events.COMPANION_LEARNED
+
+
+-- There is no event for setting a favourite, and the ones that might mean it also fire for other reasons.
+-- So wait for them to settle, then look for a difference.
+local mount_check_pending = false
+
+local function check_mounts()
+	mount_check_pending = false
+	if (AutoBar.buttonList["AutoBarButtonMount"] and AB.HaveMountsChanged()) then
+		AB.events.COMPANION_LEARNED()
+	end
+end
+
+local function schedule_mount_check()
+	if not mount_check_pending then
+		mount_check_pending = true
+		C_Timer.After(0.5, check_mounts)
+	end
+end
+
+AB.events.MOUNT_JOURNAL_SEARCH_UPDATED = schedule_mount_check
+AB.events.MOUNT_JOURNAL_USABILITY_CHANGED = schedule_mount_check
 
 
 local function register_sticky_frames()

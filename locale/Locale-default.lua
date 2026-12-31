@@ -77,6 +77,7 @@ atl("MountShowNonFavourites", "Show Non-Favourites");
 atl("MountShowClass", "Show Class");
 atl("MountReverseSort", "Reverse the Sorting Order");
 atl("MountShowSummonRandom", "Summon a Random Favourite Mount");
+atl("MountFallbackTooltip", "You have no favourite mounts you can use, so some of your other mounts are shown. Right-click a mount in the mount journal to make it a favourite.");
 atl("ToyBoxOnlyFavourites", "Only Show Favourites");
 atl("Muffin.Toys.Pet Battle_ShowOrnamental", "Show Ornamental" );
 atl("ArchBtnShowSpells", "Show Spells")

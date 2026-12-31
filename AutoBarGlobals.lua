@@ -715,23 +715,54 @@ if (AutoBarGlobalDataObject.are_mounts_spells) then
 		wipe(AutoBarGlobalDataObject.mount_data_cache_by_id)
 	end
 
+	-- Mounts that have been usable at some point since login. Where the player is standing can make a mount unusable for a
+	-- while, and it shouldn't come and go from the button because of that.
+	local usable_mounts = {}
+
+	local function read_mount_info(p_id, p_data)
+		local name, spell_id, icon, _active, is_usable, _src, is_favourite, _faction_specific, faction_id, is_hidden, is_collected, _mount_id =
+					 C_MountJournal.GetMountInfoByID(p_id)
+
+		if (is_usable ~= nil and is_collected and not is_hidden) then
+			-- The second check ignores being indoors
+			if (is_usable or usable_mounts[p_id] or C_MountJournal.GetMountUsabilityByID(p_id, false)) then
+				is_usable = true
+				usable_mounts[p_id] = true
+			end
+		end
+
+		p_data.name = name
+		p_data.spell_id = spell_id
+		p_data.icon = icon
+		p_data.is_favourite = is_favourite
+		p_data.is_collected = is_collected
+		p_data.faction_id = faction_id
+		p_data.is_usable = is_usable
+
+		return p_data
+	end
+
 	function AB.GetMountInfoByID(p_id)
 		local mdc = AutoBarGlobalDataObject.mount_data_cache_by_id
 		if (mdc[p_id] == nil or mdc[p_id].is_usable == nil) then
-			local name, spell_id, icon, _active, is_usable, _src, is_favourite, _faction_specific, faction_id, _is_hidden, is_collected, _mount_id =
-						 C_MountJournal.GetMountInfoByID(p_id)
-			local data = {}
-			data.name = name
-			data.spell_id = spell_id
-			data.icon = icon
-			data.is_favourite = is_favourite
-			data.is_collected = is_collected
-			data.faction_id = faction_id
-			data.is_usable = is_usable
-
-			mdc[p_id] = data;
+			mdc[p_id] = read_mount_info(p_id, {})
 		end
 		return mdc[p_id]
+	end
+
+	-- True if a mount was learned, became usable, or was added to or removed from the favourites since the cache was filled
+	local current = {}
+	function AB.HaveMountsChanged()
+		for id, cached in pairs(AutoBarGlobalDataObject.mount_data_cache_by_id) do
+			read_mount_info(id, current)
+			if (current.is_collected ~= cached.is_collected) then
+				return true
+			end
+			if (current.is_collected and (current.is_favourite ~= cached.is_favourite or current.is_usable ~= cached.is_usable)) then
+				return true
+			end
+		end
+		return false
 	end
 
 end

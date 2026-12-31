@@ -130,6 +130,12 @@ function AutoBar.Class.BasicButton.TooltipShow(button)
 			GameTooltip:Show()
 		end
 	end
+
+	local note = button.class and button.class.tooltip_note
+	if (note and not AutoBar.moveButtonsMode) then
+		GameTooltip:AddLine(note, 0.8, 0.8, 0.8, true)
+		GameTooltip:Show()
+	end
 end
 --[[
 /dump GameTooltip:SetHyperlink("spell:32246")
